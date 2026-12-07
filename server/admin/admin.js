@@ -423,6 +423,7 @@ initFilterPicker(document.getElementById('project-filter'));
 const workspaces = {
   resumes: createLazyWorkspace(() => import('./resumes.js').then(module => module.initResumes), { api, toast, refreshLinks: refresh }),
   books: createLazyWorkspace(() => import('./books.js').then(module => module.initBooks), { api, toast }),
+  notes: createLazyWorkspace(() => import('./notes.js').then(module => module.initNotes), { api, toast }),
   blogs: createLazyWorkspace(() => import('./blogs.js').then(module => module.initBlogs), { api, toast }),
   projects: createLazyWorkspace(() => import('./projects.js').then(module => module.initProjects), { api, toast }),
 };
@@ -449,7 +450,8 @@ async function selectSection(section, { remember = false } = {}) {
       const workspace = await workspaces[section].get();
       if (version === sectionVersion) await workspace.refresh();
     } catch (error) {
-      if (version === sectionVersion) $(section === 'resumes' ? 'resume-error' : section === 'books' ? 'book-error' : `${section === 'blogs' ? 'blog' : 'project'}-library-error`).textContent = error.message;
+      const errorId = { resumes: 'resume-error', books: 'book-error', notes: 'notes-error', blogs: 'blog-library-error', projects: 'project-library-error' }[section];
+      if (version === sectionVersion) $(errorId).textContent = error.message;
     }
   }
 }

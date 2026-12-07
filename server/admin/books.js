@@ -31,7 +31,7 @@ export function initBooks({ api, toast }) {
       enhanceContent = reader.enhanceContent;
       noteInput = editor.createMarkdownEditor($('book-notes-markdown'), { enhance: enhanceContent, onLimit: toast });
       noteInput.addEventListener('input', noteChanged);
-      editor.bindComposerModes(noteInput, $('book-notes-panes'), document.querySelectorAll('[data-note-mode]'), mode => {
+      editor.bindComposerModes(noteInput, $('book-notes-panes'), $('book-notes-dialog').querySelectorAll('[data-note-mode]'), mode => {
         if (noteSession) { clearTimeout(noteSession.previewTimer); noteSession.previewSequence++; }
         if (mode === 'preview') void previewNote();
       });

@@ -15,6 +15,7 @@ import { createBooks } from "./books.mjs";
 import { createViewAnalytics } from './view-analytics.mjs';
 import { createProjects } from './projects.mjs';
 import { createBlogs } from "./blogs.mjs";
+import { createNotes } from './notes.mjs';
 
 const sha256 = value => createHash("sha256").update(value).digest("hex");
 const SESSION_SECONDS = 12 * 60 * 60;
@@ -41,6 +42,7 @@ const assets = new Map([
   ["/admin/assets/mobile.css", ["mobile.css", "text/css; charset=utf-8"]],
   ["/admin/assets/resumes.js", ["resumes.js", "text/javascript; charset=utf-8"]],
   ["/admin/assets/books.js", ["books.js", "text/javascript; charset=utf-8"]],
+  ["/admin/assets/notes.js", ["notes.js", "text/javascript; charset=utf-8"]],
   ["/admin/assets/blogs.js", ["blogs.js", "text/javascript; charset=utf-8"]],
   ["/admin/assets/blog-format.js", ["blog-format.js", "text/javascript; charset=utf-8"]],
   ["/admin/assets/blogs.css", ["blogs.css", "text/css; charset=utf-8"]],
@@ -128,6 +130,7 @@ export function createAdminServer({ passwordHash, origin, databasePath, secureCo
   const serveAsset = createAssetServer({ development: localNoLogin });
   const blogs = createBlogs({ db, origin, now, send, serveAsset, isAuthenticated: session, analytics, publicChrome:()=>({resumeAvailable:resumes.websiteAvailable()}), onPublicChange:()=>{seo.touch('blogs');seo.touch('home');} });
   const home = createHome({origin,projects,blogs,resumes,serveAsset,development:localNoLogin});
+  const notesRoute = createNotes({ db, send, now });
   function validateLink(body) {
     const { slug, label = `/r/${slug}`, destination, source = "", enabled = true } = body;
     if (typeof label !== "string" || !label.trim() || label.length > 100) throw new HttpError(400, "Enter a label of 1–100 characters.");
@@ -279,6 +282,7 @@ export function createAdminServer({ passwordHash, origin, databasePath, secureCo
       }
       if (await projects.adminRoute(req, res, requestUrl)) return;
       if (await books.adminRoute(req, res, requestUrl)) return;
+      if (await notesRoute(req, res, requestUrl)) return;
       if (await blogs.adminRoute(req, res, requestUrl, current)) return;
       if (path === "/api/admin/links" && req.method === "GET") {
         const range = requestUrl.searchParams.get("range") ?? "30d";

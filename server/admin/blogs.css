@@ -3,6 +3,15 @@
 #book-notes-dialog .dialog-heading{margin-bottom:12px}
 #book-notes-dialog .blog-composer{margin-top:20px}
 #book-notes-dialog .blog-composer-panes{min-height:min(380px,42dvh)}
+#note-editor-dialog{width:min(100% - 32px,920px);max-height:calc(100dvh - 32px);overflow:auto}
+#note-editor-dialog .blog-composer-panes,#note-editor-dialog .markdown-editor{min-height:min(320px,40dvh)}
+#note-editor-dialog .blog-composer{margin-top:16px}
+#note-markdown{width:100%;min-height:240px;padding:16px}
+.notes-list{list-style:none;padding:0;margin:0}
+.notes-list li{display:flex;align-items:center;gap:12px;padding:14px 20px;border-top:1px solid var(--line)}
+.note-open{display:grid;flex:1;min-width:0;gap:4px;padding:6px 0;text-align:left;background:transparent;color:var(--text);overflow-wrap:anywhere}
+.note-open:hover strong{text-decoration:underline}
+.note-open time{font:11px var(--mono);color:var(--muted)}
 .blog-composer-panes[data-mode=live],.blog-composer-panes[data-mode=source]{grid-template-columns:1fr}
 .blog-composer-panes[data-mode=live]>.blog-preview-pane,.blog-composer-panes[data-mode=source]>.blog-preview-pane{display:none}
 .blog-composer-panes[data-mode=live]>.blog-source-pane,.blog-composer-panes[data-mode=source]>.blog-source-pane{border:0;background:transparent}
