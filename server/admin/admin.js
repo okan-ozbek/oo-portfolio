@@ -283,9 +283,7 @@ $("login-form").addEventListener("submit", async event => {
     const data = await api("login", { method: "POST", body: { password: $("password").value } });
     csrf = data.csrf;
     $("password").value = "";
-    await refresh();
-    $("login-view").hidden = true;
-    $("dashboard").hidden = false;
+    await openDashboard();
   } catch (error) { $("login-error").textContent = error.message; }
   finally { $("sign-in").disabled = false; }
 });
@@ -425,44 +423,58 @@ initFilterPicker(document.getElementById('project-filter'));
 const workspaces = {
   resumes: createLazyWorkspace(() => import('./resumes.js').then(module => module.initResumes), { api, toast, refreshLinks: refresh }),
   books: createLazyWorkspace(() => import('./books.js').then(module => module.initBooks), { api, toast }),
+  notes: createLazyWorkspace(() => import('./notes.js').then(module => module.initNotes), { api, toast }),
   blogs: createLazyWorkspace(() => import('./blogs.js').then(module => module.initBlogs), { api, toast }),
   projects: createLazyWorkspace(() => import('./projects.js').then(module => module.initProjects), { api, toast }),
 };
-async function selectSection(section) {
+const sections = ['links', ...Object.keys(workspaces)];
+
+async function selectSection(section, { remember = false } = {}) {
   const version = ++sectionVersion;
   if (!$('blogs-view').hidden && section !== 'blogs' && !(await workspaces.blogs.leave())) return;
   if (version !== sectionVersion) return;
   closeLinkMenu();
-  for (const name of ['links', 'resumes', 'books', 'blogs', 'projects']) {
+  for (const name of sections) {
     $(`${name}-view`).hidden = name !== section;
     if (name === section) $(`nav-${name}`).setAttribute('aria-current', 'page');
     else $(`nav-${name}`).removeAttribute('aria-current');
+  }
+  if (remember) {
+    const url = new URL(location.href);
+    if (section === 'links') url.searchParams.delete('section');
+    else url.searchParams.set('section', section);
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
   }
   if (workspaces[section]) {
     try {
       const workspace = await workspaces[section].get();
       if (version === sectionVersion) await workspace.refresh();
     } catch (error) {
-      if (version === sectionVersion) $(section === 'resumes' ? 'resume-error' : section === 'books' ? 'book-error' : `${section === 'blogs' ? 'blog' : 'project'}-library-error`).textContent = error.message;
+      const errorId = { resumes: 'resume-error', books: 'book-error', notes: 'notes-error', blogs: 'blog-library-error', projects: 'project-library-error' }[section];
+      if (version === sectionVersion) $(errorId).textContent = error.message;
     }
   }
 }
-$('nav-links').addEventListener('click', () => selectSection('links'));
-$('nav-resumes').addEventListener('click', () => selectSection('resumes'));
-$('nav-books').addEventListener('click', () => selectSection('books'));
-$('nav-projects').addEventListener('click', () => selectSection('projects'));
-$('nav-blogs').addEventListener('click', () => selectSection('blogs'));
+for (const section of sections) {
+  $(`nav-${section}`).addEventListener('click', () => selectSection(section, { remember: true }));
+}
+
+async function openDashboard() {
+  await refresh();
+  const requestedSection = new URLSearchParams(location.search).get('section');
+  const sectionLoad = selectSection(sections.includes(requestedSection) ? requestedSection : 'links');
+  $("loading").hidden = true;
+  $("login-view").hidden = true;
+  $("dashboard").hidden = false;
+  await sectionLoad;
+}
 
 (async () => {
   try {
     const session = await api("session");
     csrf = session.csrf;
     $("logout").hidden = session.localDevelopment === true;
-    await refresh();
-    $("loading").hidden = true;
-    $("dashboard").hidden = false;
-    const requestedSection = new URLSearchParams(location.search).get('section');
-    if (Object.hasOwn(workspaces, requestedSection)) await selectSection(requestedSection);
+    await openDashboard();
   } catch (error) {
     showLogin();
     if (error.message !== "Sign in to continue.") $("login-error").textContent = "Cannot reach the admin service. Refresh to try again.";

@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import sharp from 'sharp';
 import { createAdminServer } from '../server/admin-server.mjs';
 import { hashPassword } from '../server/security.mjs';
@@ -64,6 +65,71 @@ test('published snapshots stay unchanged while drafts autosave; stale writes and
   app.advance(60000);post=await app.action(post,'publish');assert.match(await (await app.request(`/blog/${post.slug}`)).text(),/Private next body/);assert.equal(post.hasUnpublishedChanges,false);
   post=await app.action(post,'unpublish');assert.equal(post.status,'draft');assert.equal((await app.request(`/blog/${post.slug}`)).status,404);assert.deepEqual((await (await app.request('/api/public/blogs')).json()).posts,[]);
   assert.equal((await app.request(`/blog/share/${post.slug}.jpg`,{anonymous:true})).status,404);
+});
+
+test('deleting draft and published posts removes their data and keeps related posts editable',async t=>{
+  const directory=await mkdtemp(join(tmpdir(),'pixelware-blog-delete-'));
+  let app;
+  t.after(async()=>{await app?.close();await rm(directory,{recursive:true,force:true});});
+  const database=join(directory,'admin.sqlite');
+  app=await fixture(t,database);
+  await app.login();
+  const draft=await app.create('Disposable draft');
+  const remove=(post,options={})=>app.admin(`/${post.id}`,{method:'DELETE',body:{version:post.version},...options});
+  assert.equal((await remove(draft,{anonymous:true})).status,401);
+  assert.equal((await remove(draft,{headers:{'X-CSRF-Token':''}})).status,403);
+  assert.equal((await remove(draft,{headers:{Origin:'https://other.test'}})).status,403);
+  assert.equal((await remove(draft)).status,200);
+  assert.equal((await app.admin(`/${draft.id}`)).status,404);
+
+  let post=await app.create('Disposable published article');
+  const upload=await app.admin(`/${post.id}/media?name=Disposable.png`,{method:'POST',body:image});
+  assert.equal(upload.status,201);
+  const {asset}=await upload.json();
+  post=await app.save(post,{thumbnail:{...post.thumbnail,assetId:asset.id}});
+  post=await app.action(post,'publish');
+  const other=await app.action(await app.create('Retained suggestion'),'publish');
+  let linking=await app.create('Article with suggestions');
+  linking=await app.action(await app.save(linking,{relatedIds:[post.id,other.id]}),'publish');
+  const history=await (await app.admin(`/${linking.id}/revisions`)).json();
+  const savedRevision=history.revisions.find(revision=>revision.kind==='published');
+  const publicUrl=`/blog/${post.slug}`;
+  assert.equal((await app.request(publicUrl,{anonymous:true})).status,200);
+  assert.equal((await (await app.admin(`/${post.id}`)).json()).post.uniqueViews,1);
+  assert.equal((await app.request(`${asset.url}?size=thumbnail`,{anonymous:true})).status,200);
+  assert.equal((await remove({...post,version:post.version-1})).status,409);
+  assert.equal((await remove(post)).status,200);
+  assert.equal((await remove(post)).status,404);
+
+  for (const path of [publicUrl,`/blog/share/${post.slug}.jpg`,`${asset.url}?size=thumbnail`]) {
+    assert.equal((await app.request(path,{anonymous:true})).status,404);
+  }
+  for (const path of [`/${post.id}`,`/${post.id}/media`,`/${post.id}/revisions`]) {
+    assert.equal((await app.admin(path)).status,404);
+  }
+  const list=await (await app.admin()).json();
+  assert.deepEqual(new Set(list.posts.map(post=>post.id)),new Set([linking.id,other.id]));
+  const feed=await (await app.request('/api/public/blogs',{anonymous:true})).json();
+  assert.doesNotMatch(feed.html,new RegExp(post.slug));
+  const sitemap=await (await app.request('/sitemaps/blogs.xml',{anonymous:true})).text();
+  assert.doesNotMatch(sitemap,new RegExp(post.slug));
+  const article=await (await app.request(`/blog/${linking.slug}`,{anonymous:true})).text();
+  assert.doesNotMatch(article,new RegExp(post.slug));
+  assert.match(article,new RegExp(other.slug));
+  const updated=list.posts.find(post=>post.id===linking.id);
+  assert.ok(updated.version>linking.version);
+  assert.deepEqual(updated.relatedIds,[other.id]);
+  linking=await app.action(updated,'restore',{revisionId:savedRevision.id});
+  assert.deepEqual(linking.relatedIds,[other.id]);
+
+  await app.close();
+  const db=new DatabaseSync(database,{readOnly:true});
+  try {
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM blog_revisions WHERE post_id IN (?,?)').get(draft.id,post.id).count,0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM blog_media WHERE post_id=?').get(post.id).count,0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM blog_image_variants WHERE media_id=?').get(asset.id).count,0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM content_views WHERE kind='blog' AND content_id=?").get(post.id).count,0);
+  } finally { db.close(); }
 });
 
 test('editing sessions group changelog entries and restoring leaves live content intact',async t=>{

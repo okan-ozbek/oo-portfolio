@@ -67,6 +67,69 @@ async function fixture(t, options = {}) {
 
 const linkBody = { label: "LinkedIn on resume", slug: "resume-linkedin", source: "Resume", destination: "https://www.linkedin.com/in/example?source=resume", enabled: true };
 
+test('private Markdown notes can be listed, reopened, edited, and permanently deleted', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'pixelware-notes-'));
+  let app;
+  t.after(async () => { await app?.close(); await rm(directory, { recursive: true, force: true }); });
+  const databasePath = join(directory, 'admin.sqlite');
+  let time = Date.parse('2026-10-31T10:00:00Z');
+  const options = { databasePath, now: () => time };
+  app = await fixture(t, options);
+  const path = '/api/admin/notes';
+  const markdown = '## Internal test note\n\n- [ ] Review **this**\n\n' + 'Long note text.\n'.repeat(800);
+  const body = { title: 'Internal test note', markdown };
+
+  assert.equal((await app.request(path)).status, 401);
+  assert.equal((await app.request(path, { method: 'POST', body })).status, 401);
+  assert.equal((await app.request('/api/public/notes')).status, 404);
+  await app.login();
+  for (const headers of [{ Origin: 'https://other.test' }, { 'X-CSRF-Token': '' }]) {
+    assert.equal((await app.request(path, { method: 'POST', body, headers })).status, 403);
+  }
+  assert.equal((await app.request(path, { method: 'POST', body: { ...body, title: ' ' } })).status, 400);
+  assert.equal((await app.request(path, { method: 'POST', body: { ...body, markdown: 'x'.repeat(100_001) } })).status, 400);
+  const preview = await app.request(`${path}/preview`, { method: 'POST', body: { markdown: '## Heading\n\n**bold**\n\n<script>alert(1)</script>' } });
+  assert.equal(preview.status, 200);
+  const { html } = await preview.json();
+  assert.match(html, /<h2>Heading<\/h2>/);
+  assert.match(html, /<strong>bold<\/strong>/);
+  assert.doesNotMatch(html, /<script/);
+
+  const created = await app.request(path, { method: 'POST', body });
+  assert.equal(created.status, 201);
+  assert.equal(created.headers.get('cache-control'), 'no-store');
+  const { note } = await created.json();
+  const notePath = `${path}/${note.id}`;
+  time += 60_000;
+  const second = await app.request(path, { method: 'POST', body: { title: 'Another note', markdown: '' } });
+  assert.equal(second.status, 201);
+  const { note: other } = await second.json();
+  const list = (await (await app.request(path)).json()).notes;
+  assert.deepEqual(list.map(item => item.id), [other.id, note.id]);
+  assert.ok(list.every(item => !Object.hasOwn(item, 'markdown')));
+  assert.equal((await (await app.request(notePath)).json()).note.markdown, markdown);
+
+  time += 60_000;
+  const edit = { title: 'Edited test note', markdown: `${markdown}\nSaved edit.`, version: note.version };
+  const saved = await app.request(notePath, { method: 'PUT', body: edit });
+  assert.equal(saved.status, 200);
+  const { note: updated } = await saved.json();
+  assert.equal(updated.version, note.version + 1);
+  assert.equal(updated.createdAt, note.createdAt);
+  assert.equal(updated.markdown, edit.markdown);
+  assert.equal((await app.request(notePath, { method: 'PUT', body: edit })).status, 409);
+  assert.equal((await app.request(notePath, { method: 'DELETE', body: { version: note.version } })).status, 409);
+
+  await app.close();
+  app = await fixture(t, options);
+  assert.equal((await app.request(notePath)).status, 401);
+  await app.login();
+  assert.deepEqual((await (await app.request(notePath)).json()).note, updated);
+  assert.equal((await app.request(notePath, { method: 'DELETE', body: { version: updated.version } })).status, 200);
+  assert.equal((await app.request(notePath)).status, 404);
+  assert.deepEqual((await (await app.request(path)).json()).notes.map(item => item.id), [other.id]);
+});
+
 test('password-free development accepts loopback aliases while preserving origin and CSRF checks', async t => {
   const app = await fixture(t, { origin: 'http://127.0.0.1:5173', secureCookies: false, localNoLogin: true });
   const sessionResponse = await app.request('/api/admin/session');

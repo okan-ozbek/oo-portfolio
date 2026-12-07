@@ -18,6 +18,8 @@ const imagePattern=/!\[((?:\\.|[^\]])*)\]\((\/blog\/media\/[a-f0-9-]{36})(?: "((
 export function initBlogs({api,toast}) {
   const activity=initContentChart({api,kind:'blog',prefix:'blog-view-'});
   let posts=[],author=null,editor=null,epoch=0,loading=0,uploadTarget=null,imageEditing=null,publishAction='publish',authorBusy=false;
+  const deleteDialog=$('blog-delete-dialog');
+  let deleting=null,deletePending=false;
   const markdownInput=createMarkdownEditor($('blog-markdown'),{enhance:enhanceContent,onRender:attachImageControls,onLimit:toast});
   const tagTone=tag=>`book-tag tone-${[...tag.toLowerCase()].reduce((sum,char)=>sum+char.codePointAt(0),0)%6}`;
   const tagChips=node('div','book-tag-chips'),tagInput=node('input'),tagSuggestions=node('div','book-tag-suggestions');
@@ -61,11 +63,49 @@ export function initBlogs({api,toast}) {
       const identity=node('td');identity.append(node('span','blog-table-title',post.title||'Untitled draft'),node('span','blog-table-summary',post.summary||'A thought waiting to take shape.'));
       const state=node('td');state.append(node('span',`blog-status ${post.status}`,post.status==='published'?'Published':'Draft'));if(post.hasUnpublishedChanges)state.append(node('span','blog-status-note','Unpublished changes'));
       const byline=node('td','blog-table-author');byline.append(rowAuthor());const date=node('td','blog-table-date',formatDate(post.updatedAt));
-      const actions=node('td');const edit=button('',()=>void openPost(post.id),'action-button');edit.append(icon('edit'));edit.setAttribute('aria-label',`Edit ${post.title}`);edit.title='Edit post';actions.append(edit);const views=node('td','unique-views',new Intl.NumberFormat().format(post.uniqueViews??0));views.setAttribute('aria-label',`${post.uniqueViews??0} unique device views`);row.append(cover,identity,state,byline,date,views,actions);$('blog-rows').append(row);
+      const actions=node('td'),controls=node('div','blog-row-actions');
+      const edit=button('',()=>void openPost(post.id),'action-button');edit.append(icon('edit'));edit.setAttribute('aria-label',`Edit ${post.title}`);edit.title='Edit post';
+      const remove=button('',()=>openDelete(post),'action-button destructive');remove.append(icon('trash'));remove.setAttribute('aria-label',`Delete ${post.title}`);remove.title='Delete post';
+      controls.append(edit,remove);actions.append(controls);
+      const views=node('td','unique-views',new Intl.NumberFormat().format(post.uniqueViews??0));views.setAttribute('aria-label',`${post.uniqueViews??0} unique device views`);row.append(cover,identity,state,byline,date,views,actions);$('blog-rows').append(row);
     }
     enhanceArtwork($('blog-rows'));
   }
   async function refresh(){const version=++loading,currentEpoch=epoch;const [data]=await Promise.all([api('blogs'),activity.refresh()]);if(version!==loading||currentEpoch!==epoch)return;posts=data.posts;author=data.author;renderList();}
+  function openDelete(post) {
+    if (deletePending) return;
+    deleting=post;
+    $('blog-delete-name').textContent=post.title;
+    $('blog-delete-error').textContent='';
+    deleteDialog.showModal();
+  }
+  $('blog-delete-cancel').addEventListener('click',()=>deleteDialog.close());
+  deleteDialog.addEventListener('cancel',event=>{if(deletePending)event.preventDefault();});
+  deleteDialog.addEventListener('close',()=>{if(!deleteDialog.open)deleting=null;});
+  $('blog-delete-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if (!deleting||deletePending) return;
+    const {id,version}=deleting;
+    const currentEpoch=epoch;
+    deletePending=true;
+    $('blog-delete-error').textContent='';
+    for (const control of event.currentTarget.elements) control.disabled=true;
+    try {
+      await api(`blogs/${id}`,{method:'DELETE',body:{version}});
+      if (currentEpoch!==epoch) return;
+      deleteDialog.close();
+      posts=posts.filter(post=>post.id!==id);
+      renderList();
+      $('blog-new').focus();
+      toast('Post deleted.');
+      void refresh().catch(error=>{if(currentEpoch===epoch)$('blog-library-error').textContent=error.message;});
+    } catch (error) {
+      if (currentEpoch===epoch) $('blog-delete-error').textContent=error.message;
+    } finally {
+      deletePending=false;
+      for (const control of $('blog-delete-form').elements) control.disabled=false;
+    }
+  });
   function updatePost(post){posts=posts.some(item=>item.id===post.id)?posts.map(item=>item.id===post.id?post:item):[post,...posts];if(!$('blog-library').hidden)renderList();}
   function renderState(){if(!editor)return;const post=editor.post;$('blog-edit-state').textContent=post.status==='published'?(dirty()||post.hasUnpublishedChanges?'PUBLISHED · UNPUBLISHED CHANGES':'PUBLISHED'):'PRIVATE DRAFT';$('blog-publish').textContent=post.status==='published'?'Publish changes':'Publish';$('blog-unpublish').hidden=post.status!=='published';$('blog-preview-link').href=`/admin/blog-preview/${post.id}`;$('blog-slug').disabled=true;}
   async function save(){
@@ -217,5 +257,5 @@ export function initBlogs({api,toast}) {
   $('blog-author-form').addEventListener('submit',async event=>{event.preventDefault();if(authorBusy)return;authorBusy=true;for(const control of $('blog-author-form').elements)control.disabled=true;try{const data=await api('blogs/author',{method:'PUT',body:{name:$('blog-author-name').value,linkedinUrl:$('blog-author-linkedin').value,avatarId:author.avatarId}});author=data.author;renderList();$('blog-author-dialog').close();toast('Author profile saved.');}catch(error){$('blog-author-error').textContent=error.message;}finally{authorBusy=false;for(const control of $('blog-author-form').elements)control.disabled=false;}});
   $('blog-linkedin-connect').addEventListener('click',async()=>{if(authorBusy)return;authorBusy=true;try{const saved=await api('blogs/author',{method:'PUT',body:{name:$('blog-author-name').value,linkedinUrl:$('blog-author-linkedin').value,avatarId:author.avatarId}});author=saved.author;const data=await api('blogs/author/linkedin',{method:'POST',body:{}});location.assign(data.url);}catch(error){$('blog-author-error').textContent=error.message;authorBusy=false;}});
   window.addEventListener('beforeunload',event=>{if(dirty()||editor?.saving){event.preventDefault();event.returnValue='';}});
-  return {refresh,leave,reset(){activity.reset();epoch++;loading++;if(editor){clearTimeout(editor.timer);clearTimeout(editor.previewTimer);}editor=null;posts=[];author=null;$('blog-editor').hidden=true;$('blog-library').hidden=false;$('blog-rows').replaceChildren();for(const id of ['blog-author-dialog','blog-publish-dialog','blog-image-dialog'])$(id).close();}};
+  return {refresh,leave,reset(){activity.reset();epoch++;loading++;if(editor){clearTimeout(editor.timer);clearTimeout(editor.previewTimer);}editor=null;posts=[];author=null;deleting=null;$('blog-editor').hidden=true;$('blog-library').hidden=false;$('blog-rows').replaceChildren();for(const id of ['blog-author-dialog','blog-publish-dialog','blog-image-dialog','blog-delete-dialog'])$(id).close();}};
 }

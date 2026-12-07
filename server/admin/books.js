@@ -31,7 +31,7 @@ export function initBooks({ api, toast }) {
       enhanceContent = reader.enhanceContent;
       noteInput = editor.createMarkdownEditor($('book-notes-markdown'), { enhance: enhanceContent, onLimit: toast });
       noteInput.addEventListener('input', noteChanged);
-      editor.bindComposerModes(noteInput, $('book-notes-panes'), document.querySelectorAll('[data-note-mode]'), mode => {
+      editor.bindComposerModes(noteInput, $('book-notes-panes'), $('book-notes-dialog').querySelectorAll('[data-note-mode]'), mode => {
         if (noteSession) { clearTimeout(noteSession.previewTimer); noteSession.previewSequence++; }
         if (mode === 'preview') void previewNote();
       });
@@ -448,10 +448,9 @@ export function initBooks({ api, toast }) {
       const notes = button('', () => void openNotes(book), `action-button${book.hasNotes ? ' has-notes' : ''}`);
       notes.dataset.bookNotesId = book.id;
       notes.title = book.hasNotes ? 'Edit notes' : 'Add notes'; notes.setAttribute('aria-label', `Notes for ${book.name}`); notes.append(icon('notes'));
-      const download = el('a', 'action-button'); download.href = `${base}/pdf?download=1`; download.download = `${book.name}.pdf`; download.title = 'Download PDF'; download.setAttribute('aria-label', `Download ${book.name}`); download.append(icon('download'));
       const remove = button('', () => { deleting = book; $('book-delete-name').textContent = book.name; $('book-delete-error').textContent = ''; $('book-delete-dialog').showModal(); }, 'action-button destructive');
       remove.title = 'Delete book'; remove.setAttribute('aria-label', `Delete ${book.name}`); remove.append(icon('trash'));
-      actions.append(complete, notes, download, remove);
+      actions.append(complete, notes, remove);
       for (const [className, node] of [['book-cover-cell', coverGroup], ['book-title-cell', title], ['book-pages-cell', pageInfo], ['book-tags-cell', tags], ['book-actions-cell', actions]]) {
         const cell = el('td', className); cell.append(node); row.append(cell);
       }

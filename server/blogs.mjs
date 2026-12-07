@@ -35,6 +35,7 @@ export function createBlogs({db,origin,now=Date.now,send,isAuthenticated,analyti
   const timestamp=()=>new Date(now()).toISOString();
   const author=()=>JSON.parse(db.prepare('SELECT profile_json FROM blog_author WHERE id=1').get().profile_json);
   const rowFor=id=>{const row=db.prepare('SELECT * FROM blog_posts WHERE id=?').get(id);if(!row)throw new HttpError(404,'Post not found.');return row;};
+  const postExists=db.prepare('SELECT 1 FROM blog_posts WHERE id=?');
   const artCache=new Map();
   const profilePublic=()=>{const {name,linkedinUrl,avatarId}=author();return {name,linkedinUrl,avatarId};};
   const entry=row=>({id:row.id,uniqueViews:analytics?.count('blog',row.id)??0,...JSON.parse(row.draft_json),version:row.version,createdAt:row.created_at,updatedAt:row.updated_at,publishedAt:row.published_at,status:row.published_json?'published':'draft',hasUnpublishedChanges:Boolean(row.published_json&&row.draft_json!==row.published_json),publicUrl:row.published_json?`/blog/${row.published_slug}`:null});
@@ -56,7 +57,29 @@ export function createBlogs({db,origin,now=Date.now,send,isAuthenticated,analyti
     if(post.relatedIds.length)return post.relatedIds.filter(id=>id!==post.id).map(id=>db.prepare('SELECT * FROM blog_posts WHERE id=? AND published_json IS NOT NULL').get(id)).filter(Boolean).map(summary);
     return db.prepare('SELECT * FROM blog_posts WHERE published_json IS NOT NULL AND id<>? ORDER BY published_at DESC,id DESC LIMIT 4').all(post.id).map(summary);
   }
-  function checkVersion(body,row){if(!Number.isSafeInteger(body.version)||body.version!==row.version)throw new HttpError(409,'This post changed in another window. Reopen it to load the latest version; your editor text is still here.');}
+  function removePostReferences(id) {
+    const affected=db.prepare(`SELECT id,draft_json,published_json FROM blog_posts
+      WHERE id<>? AND (? IN (SELECT value FROM json_each(draft_json,'$.relatedIds'))
+        OR ? IN (SELECT value FROM json_each(published_json,'$.relatedIds')))`).all(id, id, id);
+    const update=db.prepare('UPDATE blog_posts SET draft_json=?,published_json=?,version=version+1 WHERE id=?');
+    function removeReference(snapshot) {
+      if (!snapshot) return snapshot;
+      const post=JSON.parse(snapshot);
+      if (!post.relatedIds.includes(id)) return snapshot;
+      post.relatedIds=post.relatedIds.filter(relatedId=>relatedId!==id);
+      return JSON.stringify(post);
+    }
+    let publicChanged=false;
+    for (const post of affected) {
+      const published=removeReference(post.published_json);
+      publicChanged ||= published!==post.published_json;
+      update.run(removeReference(post.draft_json),published,post.id);
+    }
+    return publicChanged;
+  }
+  function checkVersion(body,row,message='This post changed in another window. Reopen it to load the latest version; your editor text is still here.'){
+    if(!Number.isSafeInteger(body.version)||body.version!==row.version)throw new HttpError(409,message);
+  }
   function validatePost(value,row) {
     if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!fields.includes(key)))throw new HttpError(400,'Invalid post fields.');
     const text=(key,max,required=false)=>{if(typeof value[key]!=='string'||value[key].length>max||(required&&!value[key].trim()))throw new HttpError(400,`${key} must ${required?'not be empty and ':''}be at most ${max} characters.`);return key==='markdown'?value[key]:value[key].trim();};
@@ -71,7 +94,7 @@ export function createBlogs({db,origin,now=Date.now,send,isAuthenticated,analyti
       const spec=value[key];if(!spec||Object.keys(spec).some(name=>!['preset','assetId','position'].includes(name))||!presets.includes(spec.preset)||!positions.includes(spec.position)||(spec.assetId!==null&&(!UUID.test(spec.assetId)||!db.prepare('SELECT 1 FROM blog_media WHERE id=? AND post_id=?').get(spec.assetId,row.id))))throw new HttpError(400,`Choose a valid ${key} image or preset.`);
       post[key]={preset:spec.preset,assetId:spec.assetId,position:spec.position};
     }
-    if(!Array.isArray(value.relatedIds)||value.relatedIds.length>6||value.relatedIds.some(id=>!UUID.test(id)||id===row.id||!db.prepare('SELECT 1 FROM blog_posts WHERE id=?').get(id)))throw new HttpError(400,'Choose up to six other posts for suggestions.');
+    if(!Array.isArray(value.relatedIds)||value.relatedIds.length>6||value.relatedIds.some(id=>!UUID.test(id)||id===row.id||!postExists.get(id)))throw new HttpError(400,'Choose up to six other posts for suggestions.');
     post.relatedIds=[...new Set(value.relatedIds)];
     for(const id of referencedImages(post))if(!db.prepare('SELECT 1 FROM blog_media WHERE id=? AND post_id=?').get(id,row.id))throw new HttpError(400,'An image does not belong to this post. Upload it here first.');
     return post;
@@ -131,6 +154,18 @@ export function createBlogs({db,origin,now=Date.now,send,isAuthenticated,analyti
     if(action==='preview'&&req.method==='POST'){const body=await readJson(req,400000),post=validatePost(body.post,row);send(res,200,{html:renderMarkdown(post.markdown)});return true;}
     if(action==='revisions'&&req.method==='GET'){send(res,200,{revisions:db.prepare('SELECT id,kind,note,fields_json,created_at FROM blog_revisions WHERE post_id=? ORDER BY rowid DESC LIMIT 100').all(id).map(rev=>({id:rev.id,kind:rev.kind,note:rev.note,fields:JSON.parse(rev.fields_json),createdAt:rev.created_at}))});return true;}
     if(!action&&req.method==='GET'){send(res,200,{post:entry(row)});return true;}
+    if(!action&&req.method==='DELETE'){
+      const body=await readJson(req);
+      transaction(()=>{
+        const current=rowFor(id);
+        checkVersion(body,current,'This post changed in another window. Refresh the blog list and review it before deleting.');
+        const relatedChanged=removePostReferences(id);
+        analytics?.remove('blog',id);
+        db.prepare('DELETE FROM blog_posts WHERE id=?').run(id);
+        if(current.published_json||relatedChanged)onPublicChange();
+      });
+      send(res,200,{ok:true});return true;
+    }
     if(!action&&req.method==='PATCH'){
       const body=await readJson(req,400000);row=rowFor(id);checkVersion(body,row);const post=validatePost(body.post,row);
       if(JSON.stringify(post)!==row.draft_json)transaction(()=>{revision(row,post,'draft','',typeof body.sessionId==='string'?body.sessionId.slice(0,80):'');db.prepare('UPDATE blog_posts SET draft_json=?,version=version+1,updated_at=? WHERE id=?').run(JSON.stringify(post),timestamp(),id);});
@@ -148,6 +183,7 @@ export function createBlogs({db,origin,now=Date.now,send,isAuthenticated,analyti
         }else{
           const rev=db.prepare('SELECT snapshot_json FROM blog_revisions WHERE id=? AND post_id=?').get(body.revisionId??'',id);if(!rev)throw new HttpError(404,'Revision not found.');
           const restored=JSON.parse(rev.snapshot_json);
+          restored.relatedIds=restored.relatedIds.filter(relatedId=>postExists.get(relatedId));
           post=validatePost({...restored,slug:row.published_slug??restored.slug},row);revision(row,post,'restored',note||'Restored an earlier revision');db.prepare('UPDATE blog_posts SET draft_json=?,version=version+1,updated_at=? WHERE id=?').run(JSON.stringify(post),timestamp(),id);
         }
         if(action==='publish'||(action==='unpublish'&&row.published_json))onPublicChange();
@@ -187,7 +223,7 @@ export function createBlogs({db,origin,now=Date.now,send,isAuthenticated,analyti
         const sizes={thumbnail:480,banner:1600,avatar:96};if(!Object.hasOwn(sizes,kind))throw new HttpError(400,'Invalid image size.');
         const cached=db.prepare('SELECT body FROM blog_image_variants WHERE media_id=? AND kind=?').get(item.id,kind);
         if(cached)body=cached.body;
-        else{body=await sharp(item.body).resize({width:sizes[kind],height:sizes[kind],fit:'inside',withoutEnlargement:true}).webp({quality:85}).toBuffer();db.prepare('INSERT OR IGNORE INTO blog_image_variants VALUES (?,?,?)').run(item.id,kind,body);}
+        else{body=await sharp(item.body).resize({width:sizes[kind],height:sizes[kind],fit:'inside',withoutEnlargement:true}).webp({quality:85}).toBuffer();db.prepare('INSERT OR IGNORE INTO blog_image_variants SELECT id,?,? FROM blog_media WHERE id=?').run(kind,body,item.id);}
       }
       return bytes(body,'image/webp',!isPublic);
     }
