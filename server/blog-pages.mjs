@@ -3,7 +3,7 @@ import { escapeHtml as e, renderMarkdown } from './blog-markdown.mjs';
 import { artHtml } from './blog-art.mjs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
-import { SiteFooter } from '../lib/site-footer.mjs';
+import { SiteFooter, siteContact } from '../lib/site-footer.mjs';
 import { socialPreviewTags } from './social-preview.mjs';
 
 export const blogCsp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self'; img-src 'self'; font-src 'self' https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://codepen.io https://codesandbox.io https://stackblitz.com https://systems.pixelware.nl; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
@@ -20,7 +20,6 @@ export function authorHtml(author) {
 export function feedRow(post) {
   return `<article class="blog-feed-row"><a class="blog-feed-image" href="/blog/${e(post.slug)}" tabindex="-1" aria-hidden="true">${post.thumbnailPreset?artHtml({preset:post.thumbnailPreset,position:post.thumbnailPosition},post.id):`<img src="${e(post.thumbnailUrl)}" style="object-position:${e(post.thumbnailPosition ?? 'center')}" loading="lazy" alt="">`}</a><div class="blog-feed-copy"><h2><a href="/blog/${e(post.slug)}">${e(post.title)}</a></h2><p class="blog-feed-summary">${e(post.summary)}</p><div class="blog-feed-meta">${authorHtml(post.author)}<time datetime="${e(post.publishedAt)}">${date(post.publishedAt)}</time></div></div></article>`;
 }
-const arrow = '<svg class="site-arrow" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7"/></svg>';
 const date = value => new Intl.DateTimeFormat('en', { day:'numeric',month:'short',year:'numeric',timeZone:'UTC' }).format(new Date(value));
 function shell({title,description='',canonical,body,type,preview=false,structuredData,resumeAvailable=false}) {
   const pageMetadata=preview
@@ -32,9 +31,9 @@ function shell({title,description='',canonical,body,type,preview=false,structure
     <nav aria-label="Main navigation">
       <a class="nav-projects" href="/#projects">Projects</a>
       <a class="nav-blog" href="/blog">Blog</a>
-      <a class="nav-contact" href="mailto:o.ozbek@pixelware.nl">Let’s talk</a>
+      <a class="nav-contact" href="mailto:${e(siteContact.email)}">${e(siteContact.label)}</a>
     </nav>
-  </header>${body}<section class="contact-strip site-frame" id="contact" aria-labelledby="contact-title"><div><span class="eyebrow">AN OPEN CHANNEL</span><h2 id="contact-title">Have something in mind?</h2></div><a href="mailto:o.ozbek@pixelware.nl">Let’s build it.${arrow}</a></section>${renderToStaticMarkup(createElement(SiteFooter,{frame:true,resumeAvailable}))}</body></html>`;
+  </header>${body}<section class="contact-strip site-frame" id="contact" aria-labelledby="contact-title"><div><span class="eyebrow">AN OPEN CHANNEL</span><h2 id="contact-title">Have something in mind?</h2></div><a href="mailto:${e(siteContact.email)}">${e(siteContact.label)}</a></section>${renderToStaticMarkup(createElement(SiteFooter,{frame:true,resumeAvailable}))}</body></html>`;
 }
 export function articlePage(post, author, suggestions, origin, {preview=false,publishedAt,updatedAt,changelog=[],resumeAvailable=false}={}) {
   const title=post.title || 'Untitled draft';

@@ -1,5 +1,5 @@
 import {mountTechnicalArt} from '../../lib/technical-visuals';
-export {technicalPresets,projectPresets,artDescriptor} from '../../lib/art-catalog.mjs';
+export {technicalPresets,projectPresets} from '../../lib/art-catalog.mjs';
 const controllers=new Map<HTMLElement,ReturnType<typeof mountTechnicalArt>>();
 const cleanup=new MutationObserver(()=>{for(const [host,controller]of controllers)if(!host.isConnected){controller.dispose();controllers.delete(host);}});
 cleanup.observe(document.documentElement,{childList:true,subtree:true});

@@ -2,7 +2,6 @@ import { statSync } from 'node:fs';
 import { createAssetServer } from './assets.mjs';
 import { createHash } from 'node:crypto';
 import { blogCsp } from './blog-pages.mjs';
-import { artDescriptor } from '../lib/art-catalog.mjs';
 import { portfolioMetadata } from '../lib/site-metadata.mjs';
 import { HttpError } from './http.mjs';
 import { socialPreviewTags } from './social-preview.mjs';
@@ -17,7 +16,7 @@ export function createHome({origin,projects,blogs,resumes,development=false,serv
     }
     if(url.pathname!=='/')return false;
     if(!['GET','HEAD'].includes(req.method))throw new HttpError(405,'Method not allowed.');
-    const data={projects:projects.visible().map(project=>({id:project.id,name:project.title,category:project.caption,description:project.description,href:project.state==='published'?project.url:undefined,thumbnail:project.thumbnail,code:artDescriptor(project.thumbnail).code})),blogPage:blogs.listPublic(),resumeAvailable:resumes.websiteAvailable()};
+    const data={projects:projects.visible().map(project=>({id:project.id,name:project.title,category:project.caption,description:project.description,href:project.state==='published'?project.url:undefined,thumbnail:project.thumbnail})),blogPage:blogs.listPublic(),resumeAvailable:resumes.websiteAvailable()};
     const rendererUrl=new URL('./home/vendor/renderer.js',import.meta.url);
     if(development)rendererUrl.searchParams.set('v',String(statSync(rendererUrl).mtimeMs));
     const {renderHome}=await import(rendererUrl.href);

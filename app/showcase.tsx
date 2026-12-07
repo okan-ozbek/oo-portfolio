@@ -5,8 +5,8 @@ import { ArrowUpRight } from "lucide-react";
 import { DataVisual } from "./data-visual";
 import { BlogArtwork } from './blog-artwork';
 import { BlogFeed } from './blog-feed';
-import { about, contact, projects as initialProjects } from "./project-content";
-import { SiteFooter } from '../lib/site-footer.mjs';
+import { about, projects as initialProjects } from "./project-content";
+import { SiteFooter, siteContact } from '../lib/site-footer.mjs';
 
 function subscribeMotion(callback: () => void) {
   const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -15,7 +15,7 @@ function subscribeMotion(callback: () => void) {
 }
 const getReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export type ProjectCard = {id:string;name:string;category:string;description:string;href?:string;visual?:typeof initialProjects[number]['visual'];code:string;thumbnail:string};
+export type ProjectCard = {id:string;name:string;category:string;description:string;href?:string;visual?:typeof initialProjects[number]['visual'];thumbnail:string};
 const fallbackProjects:ProjectCard[] = initialProjects.map(project=>({...project,thumbnail:'project-'+project.visual}));
 export type HomeData={projects:ProjectCard[];blogPage:import('./blog-feed').BlogPage;resumeAvailable:boolean};
 export function Showcase({initialData}:{initialData?:HomeData}={}) {
@@ -26,7 +26,7 @@ export function Showcase({initialData}:{initialData?:HomeData}={}) {
       if(controller.signal.aborted)return;
       setProjects(data.projects.map((project:{id:string;title:string;caption:string;description:string;url:string;state:string;thumbnail:string})=>{
         const original=initialProjects.find(item=>'project-'+item.visual===project.thumbnail);
-        return {id:project.id,name:project.title,category:project.caption,description:project.description,href:project.state==='published'?project.url:undefined,visual:original?.visual,code:original?.code??'PXW / PROJECT',thumbnail:project.thumbnail};
+        return {id:project.id,name:project.title,category:project.caption,description:project.description,href:project.state==='published'?project.url:undefined,visual:original?.visual,thumbnail:project.thumbnail};
       }));
     }).catch(()=>{/* Preserve the static showcase if the service is unavailable. */});
     return()=>controller.abort();
@@ -54,7 +54,7 @@ export function Showcase({initialData}:{initialData?:HomeData}={}) {
         <nav aria-label="Main navigation">
           <a className="nav-projects" href="#projects">Projects</a>
           <a className="nav-blog" href="/blog">Blog</a>
-          <a className="nav-contact" href={`mailto:${contact.email}`}>Let’s talk</a>
+          <a className="nav-contact" href={`mailto:${siteContact.email}`}>{siteContact.label}</a>
         </nav>
       </header>
 
@@ -70,7 +70,6 @@ export function Showcase({initialData}:{initialData?:HomeData}={}) {
             <DataVisual kind="terrain" playing={playing} />
             <div className="visual-corner corner-bl" /><div className="visual-corner corner-br" />
           </div>
-          <div className="intro-bottom"><span className="intro-coordinate mono">52.3676° N · 4.9041° E</span></div>
         </section>
 
         <section className="projects-section" id="projects" aria-labelledby="projects-title">
@@ -108,7 +107,7 @@ export function Showcase({initialData}:{initialData?:HomeData}={}) {
 
         <section className="contact-strip" id="contact" aria-labelledby="contact-title">
           <div><span className="eyebrow">AN OPEN CHANNEL</span><h2 id="contact-title">Have something in mind?</h2></div>
-          <a href={`mailto:${contact.email}`}>Let’s build it.<ArrowUpRight size={22} aria-hidden="true" /></a>
+          <a href={`mailto:${siteContact.email}`}>{siteContact.label}</a>
         </section>
       </main>
 
