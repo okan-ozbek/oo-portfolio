@@ -126,7 +126,7 @@ export function createAdminServer({ passwordHash, origin, databasePath, secureCo
   const analytics = createViewAnalytics({ db, now, secureCookies });
   const projects = createProjects({ db, now, send, analytics, origin, acceptOrigin:value=>allowedOrigins.has(value), onPublicChange:()=>seo.touch('home') });
   const serveAsset = createAssetServer({ development: localNoLogin });
-  const blogs = createBlogs({ db, origin, now, send, serveAsset, isAuthenticated: session, analytics, publicChrome:()=>({resumeAvailable:resumes.websiteAvailable(),projectCount:projects.visible().length}), onPublicChange:()=>{seo.touch('blogs');seo.touch('home');} });
+  const blogs = createBlogs({ db, origin, now, send, serveAsset, isAuthenticated: session, analytics, publicChrome:()=>({resumeAvailable:resumes.websiteAvailable()}), onPublicChange:()=>{seo.touch('blogs');seo.touch('home');} });
   const home = createHome({origin,projects,blogs,resumes,serveAsset,development:localNoLogin});
   function validateLink(body) {
     const { slug, label = `/r/${slug}`, destination, source = "", enabled = true } = body;
