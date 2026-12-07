@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { DataVisual } from "./data-visual";
 import { BlogArtwork } from './blog-artwork';
 import { BlogFeed } from './blog-feed';
@@ -32,7 +32,6 @@ export function Showcase({initialData}:{initialData?:HomeData}={}) {
     return()=>controller.abort();
   },[initialData]);
   const reducedMotion = useSyncExternalStore(subscribeMotion, getReducedMotion, () => false);
-  const [blogCount, setBlogCount] = useState(initialData?.blogPage.total ?? initialData?.blogPage.posts.length ?? 0);
   const [resumeAvailable, setResumeAvailable] = useState(initialData?.resumeAvailable??false);
   useEffect(() => {
     const controller = new AbortController();
@@ -53,9 +52,9 @@ export function Showcase({initialData}:{initialData?:HomeData}={}) {
           <span className="brand-icon" aria-hidden="true" />Pixelware<span className="brand-period">.</span>
         </a>
         <nav aria-label="Main navigation">
-          <a className="nav-projects" href="#projects">Projects <span>{projectCount}</span></a>
-          <a className="nav-blog" href="/blog">Blog <span>{String(blogCount).padStart(2,'0')}</span></a>
-          <a className="nav-contact" href={`mailto:${contact.email}`}>Let’s talk <ArrowUpRight size={15} aria-hidden="true" /></a>
+          <a className="nav-projects" href="#projects">Projects</a>
+          <a className="nav-blog" href="/blog">Blog</a>
+          <a className="nav-contact" href={`mailto:${contact.email}`}>Let’s talk</a>
         </nav>
       </header>
 
@@ -64,11 +63,10 @@ export function Showcase({initialData}:{initialData?:HomeData}={}) {
           <div className="intro-copy">
             <h1 id="intro-title">Software.<br /><span>With an edge.</span></h1>
             <p className="intro-description">Systems, tools, and experiments.<br />Built with understanding and quality.</p>
-            <a className="explore-link" href="#projects">Explore the projects <ArrowDownRight size={18} aria-hidden="true" /></a>
+            <a className="explore-link" href="#projects">Explore the projects</a>
           </div>
           <div className="intro-visual" aria-hidden="true">
             <div className="visual-corner corner-tl" /><div className="visual-corner corner-tr" />
-            <div className="hero-visual-label"><span>ORDER IN THE NOISE</span></div>
             <DataVisual kind="terrain" playing={playing} />
             <div className="visual-corner corner-bl" /><div className="visual-corner corner-br" />
           </div>
@@ -106,7 +104,7 @@ export function Showcase({initialData}:{initialData?:HomeData}={}) {
           <div className="about-copy">{about.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</div>
         </section>
 
-        <BlogFeed initialPage={initialData?.blogPage} playing={playing} onTotalChange={setBlogCount} />
+        <BlogFeed initialPage={initialData?.blogPage} playing={playing} />
 
         <section className="contact-strip" id="contact" aria-labelledby="contact-title">
           <div><span className="eyebrow">AN OPEN CHANNEL</span><h2 id="contact-title">Have something in mind?</h2></div>
