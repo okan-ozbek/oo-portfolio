@@ -90,7 +90,12 @@ test('uploaded images stay private until referenced by a published revision and 
   const publicImage=await app.request(asset.url,{anonymous:true});assert.equal(publicImage.status,200);assert.equal(publicImage.headers.get('content-type'),'image/webp');
   assert.equal((await app.request(`${asset.url}?size=thumbnail`,{anonymous:true})).status,200);
   const html=await (await app.request(`/blog/${post.slug}`)).text();assert.match(html,/width:55%/);assert.match(html,/align-right/);assert.match(html,/System diagram/);
-  post=await app.save(post,{markdown:'Image removed from draft'});assert.equal((await app.request(asset.url,{anonymous:true})).status,200);
+  post=await app.action(await app.save(post,{thumbnail:{...post.thumbnail,assetId:asset.id}}),'publish');
+  const card=await app.request(`/blog/share/${post.slug}.jpg`,{anonymous:true});
+  assert.equal(card.headers.get('content-type'),'image/jpeg');
+  const {channels:[red,green,blue]}=await sharp(Buffer.from(await card.arrayBuffer())).stats();
+  assert.ok(red.mean>240&&green.mean<75&&blue.mean<75,'The share JPEG uses the uploaded red thumbnail');
+  post=await app.save(post,{markdown:'Image removed from draft',thumbnail:{...post.thumbnail,assetId:null}});assert.equal((await app.request(asset.url,{anonymous:true})).status,200);
   post=await app.action(post,'publish');assert.equal((await app.request(asset.url,{anonymous:true})).status,404);
   assert.equal((await app.admin(`/${post.id}/media`,{method:'POST',body:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>')})).status,400);
   await app.action(post,'unpublish');assert.equal((await app.request(asset.url,{anonymous:true})).status,404);
@@ -191,6 +196,12 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   assert.match(html,/<a class="nav-contact" href="mailto:[^"]+">Let’s talk<\/a>/);
   assert.match(html,/<a class="explore-link" href="#projects">Explore the projects<\/a>/);
   const first=await (await app.request('/blog',{anonymous:true})).text(),second=await (await app.request('/blog?page=2',{anonymous:true})).text();
+  for(const [page,path] of [[html,'/'],[first,'/blog'],[second,'/blog?page=2']]){
+    assert.ok(page.includes(`<meta property="og:url" content="${origin}${path}">`));
+    assert.ok(page.includes(`<meta property="og:image" content="${origin}/pixelware-share-icon.png">`));
+    assert.match(page,/<meta property="og:type" content="website">/);
+    assert.match(page,/<meta name="twitter:card" content="summary">/);
+  }
   assert.doesNotMatch(first+second,/blog-load-area|data-blog-more|Read more ↓/);
   assert.match(first,/<h1>All blog posts<\/h1>/);
   for(const page of [first,second])assert.match(page,/data-blog-count>07<\/span>/);
@@ -239,11 +250,17 @@ test('BlogPosting metadata matches the live article, safely serializes text, and
   const title='Cache <&> "hit" </script><script>alert(1)</script>\u2028 safe';
   let post=await app.create(title);
   const preview=await (await app.request(`/admin/blog-preview/${post.id}`)).text();
-  assert.doesNotMatch(preview,/application\/ld\+json/);
+  assert.doesNotMatch(preview,/application\/ld\+json|property="og:image"/);
   post=await app.action(post,'publish');
   const response=await app.request(`/blog/${post.slug}`,{anonymous:true});assert.equal(response.status,200);assert.equal(response.headers.get('x-robots-tag'),null);
-  const {data,raw}=articleMetadata(await response.text());
+  const html=await response.text();
+  const {data,raw}=articleMetadata(html);
   const canonical=`${origin}/blog/${post.slug}`;
+  assert.ok(html.includes(`<meta property="og:image" content="${origin}/pixelware-share-icon.png">`));
+  assert.match(html,/<meta property="og:type" content="article">/);
+  assert.match(html,/<meta property="og:image:width" content="512">/);
+  assert.match(html,/<meta property="og:image:height" content="512">/);
+  assert.match(html,/<meta name="twitter:card" content="summary">/);
   assert.equal(data['@context'],'https://schema.org');assert.equal(data['@type'],'BlogPosting');
   assert.equal(data.headline,title);assert.equal(data.description,post.summary);assert.equal(data.url,canonical);assert.equal(data.mainEntityOfPage['@id'],canonical);
   assert.equal(data.author['@type'],'Person');assert.equal(data.author.name,'Okan Can Özbek');assert.equal(data.author.url,origin+'/#about');
