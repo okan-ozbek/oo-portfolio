@@ -127,7 +127,7 @@ See [the deployment guide](deploy/README.md) for DNS, certificate storage, verif
 
 | Location | Purpose |
 | --- | --- |
-| `app/project-content.ts` | Placeholder projects and contact links |
+| `app/project-content.ts` | Fallback projects and portfolio biography |
 | `app/page.tsx` | Static page entry point |
 | `app/showcase.tsx` | Project grid, navigation, contact, and footer |
 | `app/globals.css` | Palette, typography, responsive layout, and animations |

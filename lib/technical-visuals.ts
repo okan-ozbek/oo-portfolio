@@ -1,7 +1,7 @@
 import { animate } from '../app/animation-clock';
 import { createMarketFeed } from '../app/market-feed';
 import { drawProjectVisual, type ProjectVisualKind } from './project-visuals';
-import { artDescriptor, projectPresets, legacyPresets } from './art-catalog.mjs';
+import { projectPresets, legacyPresets } from './art-catalog.mjs';
 
 const TAU=Math.PI*2, red='#ff3838', white='#d0d0d0';
 const noise=(n:number)=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
@@ -107,7 +107,7 @@ function circuitry(ctx:CanvasRenderingContext2D,w:number,h:number,t:number){
 
 export function mountTechnicalArt(host:HTMLElement,preset:string,seed='',playing=true){
   const canvas=host.querySelector('canvas'),ctx=canvas?.getContext('2d');if(!canvas||!ctx)return{dispose(){},setPlaying(_value:boolean){void _value;}};
-  const descriptor=artDescriptor(preset),project=projectPresets.find(item=>item.id===preset),projectKind=(project?.kind??(legacyPresets.includes(preset)?preset:null)) as ProjectVisualKind|null;
+  const project=projectPresets.find(item=>item.id===preset),projectKind=(project?.kind??(legacyPresets.includes(preset)?preset:null)) as ProjectVisualKind|null;
   const feed=projectKind==='market'?createMarketFeed():null;
   let w=0,h=0,time=0,pointer=0,visible=false,stop:(()=>void)|undefined,enabled=playing;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -128,8 +128,6 @@ export function mountTechnicalArt(host:HTMLElement,preset:string,seed='',playing
     else if(preset==='particles')particles(ctx,logicalW,logicalH,t,pointer);
     else if(preset==='raytrace')raytrace(ctx,logicalW,logicalH,t,pointer);
     else circuitry(ctx,logicalW,logicalH,t);
-    ctx.textAlign='left';ctx.font='9px Consolas,monospace';ctx.fillStyle='#858585';ctx.fillText(descriptor.code,23,27);
-    ctx.textAlign='right';ctx.fillStyle='#626262';ctx.fillText('PXW / '+String(Math.floor(t*10)).padStart(5,'0'),logicalW-23,logicalH-18);
     line(ctx,[[logicalW-40,19],[logicalW-21,19],[logicalW-21,38]],'#ff4c4c',1.3);line(ctx,[[21,logicalH-38],[21,logicalH-19],[40,logicalH-19]],'#ff4c4c66',1);
     ctx.restore();host.classList.add('art-ready');
   };

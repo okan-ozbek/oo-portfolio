@@ -205,7 +205,8 @@ test('ten technical scenes and all six project visuals preserve published thumbn
   for(const preset of catalog){
     const spec={preset:preset.id,assetId:null,position:'center'};
     post=await app.save(post,{thumbnail:spec});
-    const art=await app.request(`/blog/art/${preset.id}.svg?seed=${post.id}`,{anonymous:true});assert.equal(art.status,200);assert.equal(art.headers.get('content-type'),'image/svg+xml');assert.match(await art.text(),/<svg/);
+    const art=await app.request(`/blog/art/${preset.id}.svg?seed=${post.id}`,{anonymous:true});assert.equal(art.status,200);assert.equal(art.headers.get('content-type'),'image/svg+xml');
+    const svg=await art.text();assert.match(svg,/<svg/);assert.doesNotMatch(svg,/<text x="30" y="35">/);
     const preview=await (await app.request(`/admin/blog-preview/${post.id}`)).text();assert.doesNotMatch(preview,/blog-hero-banner/);assert.ok(preview.indexOf('blog-site-header')<preview.indexOf('blog-article-layout'),'Navigation must precede the article');
   }
   post=await app.action(post,'publish');const page=await (await app.request('/api/public/blogs',{anonymous:true})).json();assert.equal(page.posts[0].thumbnailPreset,'project-latency');assert.match(page.html,/\/blog\/art\/project-latency\.svg/);assert.doesNotMatch(page.html,/<canvas/);assert.match(page.html,/data-art-preset="project-latency"/);
@@ -217,8 +218,9 @@ test('ten technical scenes and all six project visuals preserve published thumbn
     assert.ok(navigation);
     assert.match(navigation,/<a class="nav-projects" href="\/#projects">Projects<\/a>/);
     assert.match(navigation,/<a class="nav-blog" href="\/blog">Blog<\/a>/);
-    assert.match(navigation,/<a class="nav-contact" href="mailto:[^"]+">Let’s talk<\/a>/);
-    assert.match(html,/id="contact"/);if(path!=='/blog')assert.match(html,/aria-label="Article changelog"/);
+    assert.match(navigation,/<a class="nav-contact" href="mailto:[^"]+">Contact<\/a>/);
+    assert.match(html,/<section class="contact-strip site-frame"[^>]*>[^]*?<a href="mailto:[^"]+">Contact<\/a><\/section>/);
+    if(path!=='/blog')assert.match(html,/aria-label="Article changelog"/);
     assert.doesNotMatch(html,/blog-back|blog-hero-banner|href="\/#about"/);
   }
   const theme=await app.request('/blog/assets/theme.css',{anonymous:true});assert.equal(theme.status,200);assert.match(theme.headers.get('content-type'),/text\/css/);
@@ -262,10 +264,11 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   for(let i=0;i<6;i++){app.advance(1000);const post=await app.create('Pagination entry '+i);await app.action(post,'publish');}
   html=markup(await (await app.request('/',{anonymous:true})).text());
   assert.match(html,/<div class="home-blog-more"><a href="\/blog">Read more<\/a><\/div>/);
-  assert.doesNotMatch(html,/Next page|Read more ↓|motion-control|Pause animations|ORDER IN THE NOISE/);
+  assert.doesNotMatch(html,/Next page|Read more ↓|motion-control|Pause animations|ORDER IN THE NOISE|52\.3676|4\.9041/);
   assert.match(html,/<a class="nav-projects" href="#projects">Projects<\/a>/);
   assert.match(html,/<a class="nav-blog" href="\/blog">Blog<\/a>/);
-  assert.match(html,/<a class="nav-contact" href="mailto:[^"]+">Let’s talk<\/a>/);
+  assert.match(html,/<a class="nav-contact" href="mailto:[^"]+">Contact<\/a>/);
+  assert.match(html,/<section class="contact-strip"[^>]*>[^]*?<a href="mailto:[^"]+">Contact<\/a><\/section>/);
   assert.match(html,/<a class="explore-link" href="#projects">Explore the projects<\/a>/);
   const first=await (await app.request('/blog',{anonymous:true})).text(),second=await (await app.request('/blog?page=2',{anonymous:true})).text();
   for(const [page,path] of [[html,'/'],[first,'/blog'],[second,'/blog?page=2']]){
