@@ -146,7 +146,13 @@ test('ten technical scenes and all six project visuals preserve published thumbn
   for(const path of ['/blog',`/blog/${post.slug}`]){
     const html=await (await app.request(path,{anonymous:true})).text();
     assert.match(html,/class="site-wordmark"[^>]*aria-label="Pixelware, home"/);
-    assert.match(html,/class="brand-icon"/);assert.match(html,/<nav aria-label="Main navigation">/);assert.match(html,/href="\/#projects"/);assert.match(html,/<a class="nav-blog" href="\/blog">Blog <span data-blog-count>01<\/span><\/a>/);assert.match(html,/id="contact"/);if(path!=='/blog')assert.match(html,/aria-label="Article changelog"/);
+    assert.match(html,/class="brand-icon"/);
+    const navigation=html.match(/<nav aria-label="Main navigation">([^]*?)<\/nav>/)?.[1];
+    assert.ok(navigation);
+    assert.match(navigation,/<a class="nav-projects" href="\/#projects">Projects<\/a>/);
+    assert.match(navigation,/<a class="nav-blog" href="\/blog">Blog<\/a>/);
+    assert.match(navigation,/<a class="nav-contact" href="mailto:[^"]+">Let’s talk<\/a>/);
+    assert.match(html,/id="contact"/);if(path!=='/blog')assert.match(html,/aria-label="Article changelog"/);
     assert.doesNotMatch(html,/blog-back|blog-hero-banner|href="\/#about"/);
   }
   const theme=await app.request('/blog/assets/theme.css',{anonymous:true});assert.equal(theme.status,200);assert.match(theme.headers.get('content-type'),/text\/css/);
@@ -204,7 +210,6 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   }
   assert.doesNotMatch(first+second,/blog-load-area|data-blog-more|Read more ↓/);
   assert.match(first,/<h1>All blog posts<\/h1>/);
-  for(const page of [first,second])assert.match(page,/data-blog-count>07<\/span>/);
   const footer=page=>page.match(/<footer class="site-footer(?: site-frame)?">([^]*?)<\/footer>/)?.[1];
   assert.ok(footer(html));assert.doesNotMatch(footer(html),/<svg/);assert.equal(footer(first),footer(html));assert.equal(footer(second),footer(html));
   assert.doesNotMatch(first+second,/Back to the website|motion-control/);
@@ -234,6 +239,7 @@ test('reading lists show title, caption, then author and omit tags; empty recomm
   const author={name:'A writer',linkedinUrl:'',avatarId:null};
   const post={id:'reading-post',slug:'reading-post',title:'Readable title',summary:'A useful caption',tags:['List-only tag'],thumbnailUrl:'/cover.png',publishedAt:'2026-10-31T00:00:00Z',author,markdown:'A short article.'};
   const row=feedRow(post);
+  assert.match(row,/<h2><a href="\/blog\/reading-post">Readable title<\/a><\/h2>/);
   assert.ok(row.indexOf('Readable title')<row.indexOf('A useful caption'));
   assert.ok(row.indexOf('A useful caption')<row.indexOf('A writer'));
   assert.doesNotMatch(row,/List-only tag|blog-feed-tags/);

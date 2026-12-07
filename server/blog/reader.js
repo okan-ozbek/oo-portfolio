@@ -32,9 +32,6 @@ if(readingProgress&&article){
   updateProgress();
 }
 
-const projectCount=document.querySelector('[data-project-count]');
-if(projectCount)fetch('/api/public/projects',{cache:'no-store'}).then(response=>response.ok?response.json():null).then(data=>{if(data)projectCount.textContent=String(data.projects.length).padStart(2,'0');}).catch(()=>{});
-
 // Numbered pages remain available without JavaScript and to search engines.
 // Readers progressively load the next page as they approach the end of the feed.
 const feed=document.getElementById('blog-feed');
