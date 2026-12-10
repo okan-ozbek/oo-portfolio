@@ -1,4 +1,5 @@
 import { HttpError } from './http.mjs';
+// je ma
 export function activityWindow(range, timestamp) {
   if (!["7d", "30d", "quarter", "year"].includes(range)) throw new HttpError(400, "Choose 7d, 30d, quarter, or year.");
   const end = new Date(timestamp);
