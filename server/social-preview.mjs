@@ -1,7 +1,7 @@
 import { portfolioShareImage, shareAccent, shareCard, siteName } from '../lib/site-metadata.mjs';
 import { escapeHtml } from './blog-markdown.mjs';
 
-export function socialPreviewTags({ title, description, canonical, type = 'website' }) {
+export function socialPreviewTags({ title, description, canonical, type = 'website', themeColor = shareAccent }) {
   const properties = {
     'og:site_name': siteName,
     'og:title': title,
@@ -17,5 +17,5 @@ export function socialPreviewTags({ title, description, canonical, type = 'websi
   const openGraph = Object.entries(properties).map(([property, value]) =>
     `<meta property="${property}" content="${escapeHtml(value)}">`,
   ).join('');
-  return `${openGraph}<meta name="twitter:card" content="${shareCard}"><meta name="theme-color" content="${shareAccent}">`;
+  return `${openGraph}<meta name="twitter:card" content="${shareCard}"><meta name="theme-color" content="${escapeHtml(themeColor)}">`;
 }

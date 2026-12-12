@@ -1,0 +1,31 @@
+@font-face {
+  font-family: "DM Sans";
+  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 200 900;
+}
+:root {
+  color-scheme: light;
+  --paper: #faf9f5;
+  --surface: #f5f4ed;
+  --panel: #f0eee6;
+  --ink: #141413;
+  --copy: #3d3d3a;
+  --muted: #5e5d59;
+  --line: #e8e6dc;
+  --sans: "DM Sans", Arial, sans-serif;
+  --serif: "Source Serif 4", Georgia, serif;
+  --margin: max(6.25vw, (100% - 1440px) / 2);
+  --section: clamp(44px, 4vw, 68px);
+  --gap: clamp(20px, 2.5vw, 40px);
+  --header: 64px;
+  --button: 5px;
+  --accent: #ae4027;
+  --quick: 160ms ease;
+}

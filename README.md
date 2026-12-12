@@ -1,8 +1,6 @@
-# Pixelware — Complexity under control
+# Pixelware | Okan Can Özbek
 
-A static project showcase built with React, TypeScript, Vite/Vinext, and Tailwind CSS. A graphite palette, red accents, and a compact grid put the projects first. The six-card grid starts with the Visual Hardware IDE and includes five clearly labeled placeholders, with animated candlestick, network, and binary visuals; the market data is simulated. The homepage is rendered from live SQLite data by the Node service; Vite still produces a static fallback and the shared stylesheet. A private Node/SQLite service now powers the password-protected link studio at `/admin` and tracked redirects at `/r/<slug>`.
-
-Native Canvas 2D renders the animated visuals without an animation dependency. Motion respects reduced-motion preferences, and stops when canvases are outside the viewport or the tab is hidden.
+The [homepage design guide](docs/homepage-design-system.md) covers the editorial layout, type, color, artwork and scroll effects. The homepage uses React, TypeScript, Vite/Vinext and Tailwind CSS. The Node service renders live SQLite content, and Vite produces a static fallback. The private link studio lives at `/admin` with tracked redirects at `/r/<slug>`.
 
 ## Local development
 
@@ -77,13 +75,17 @@ revision history. Published articles are served by the Node/SQLite service at
 `/blog/<slug>` and appear after About me on the homepage. See [the writing
 workflow and optional LinkedIn setup](deploy/BLOGS.md).
 
+The homepage also features a standalone [ITCH Replay Engine article](public/writing/itch-replay-engine.html). The static export serves it at `/writing/itch-replay-engine.html`. It lives outside the admin blog feed.
+
 ## Project workspace
 
-Open **Projects** in /admin to create, edit, and delete homepage project cards. The first server startup backfills the six original cards once: Visual Hardware IDE is published and the other five are teasers. Deleting a backfilled card will not recreate it on restart.
+Open **Projects** in /admin to create, edit, and delete homepage project cards. The first server startup seeds the Visual Hardware IDE and five sample teasers. The homepage hides the five untouched samples until edited. Deleting a backfilled card will not recreate it on restart.
 
-Each project has a title, caption (the category line), brief description, destination URL, and a thumbnail selected from the same sixteen animated scenes as the blog editor. Existing projects retain their original artwork. Choose **Draft** to keep a card private, **Teaser** to display it as Coming soon without exposing its destination, or **Published** to display a clickable card title. Published projects require an HTTP(S) destination or a local path such as /blog/my-post. **Save project** applies the selected visibility and returns to the overview. Changes to a published project go live when saved; choose Draft to remove it from the homepage while working.
+The homepage selects up to three projects, prioritizing published cards and then teasers in their configured order. It skips the featured ITCH project. [Public repositories](app/project-content.ts) fill any remaining slots. The default IDE card and these repositories have dedicated illustrations. Other cards use the selected thumbnail.
 
-Projects persist in the existing SQLite database. The backend renders visible projects, the first blog page, and the resume link into the initial homepage HTML, so edits do not require a rebuild. The live homepage requires the Node service; npm start previews only the static fallback. The development proxy and NGINX deployment both route the public endpoint to the admin service.
+Choose **Draft** to keep a card private, **Teaser** to display it as In progress without exposing its destination, or **Published** to link the card to an HTTP(S) destination or a local path such as /blog/my-post. **Save project** applies the selected visibility and returns to the overview.
+
+Projects persist in the existing SQLite database. The backend renders visible projects, up to three recent posts, and the resume link into the initial homepage HTML, so edits do not require a rebuild. The live homepage requires the Node service; npm start previews only the static fallback. The development proxy and NGINX deployment both route the public endpoint to the admin service.
 
 ## Build and check
 
@@ -129,8 +131,9 @@ See [the deployment guide](deploy/README.md) for DNS, certificate storage, verif
 | --- | --- |
 | `app/project-content.ts` | Fallback projects and portfolio biography |
 | `app/page.tsx` | Static page entry point |
-| `app/showcase.tsx` | Project grid, navigation, contact, and footer |
-| `app/globals.css` | Palette, typography, responsive layout, and animations |
+| `app/showcase.tsx` | Project features, navigation, contact, and footer |
+| `app/home-tokens.css`, `app/globals.css` | Homepage palette, typography, responsive layout, and motion |
+| `app/project-frame.tsx` | Landscape and responsive perspective grid |
 | `app/data-visual.tsx` | Animated signal terrain, candlesticks, network cube, scrolling assembly and registers, 3D stack, black hole, and simulated P50/P99 latency chart |
 | `app/market-feed.ts` | Deterministic simulated trades, evolving OHLC candles, volume, and changing bullish/bearish phases |
 | `app/layout.tsx` | Metadata and favicon |
@@ -139,7 +142,7 @@ See [the deployment guide](deploy/README.md) for DNS, certificate storage, verif
 | `scripts/`, `tests/` | Static export and deployment checks |
 | `deploy/` | NGINX, Caddy, and VPS instructions |
 
-The Google Fonts stylesheet loads Space Grotesk and IBM Plex Mono. The hero remains animated. Public project and blog thumbnails include static generated SVG images or uploaded images in the initial HTML. JavaScript progressively enhances preset thumbnails into animations; uploaded images remain static. The image stays visible if JavaScript or animation loading fails. Manage live project cards in the Projects admin workspace. app/project-content.ts provides only the build-time fallback.
+The homepage uses local DM Sans and Source Serif 4 fallbacks for Anthropic Sans and Anthropic Serif. The server-rendered blog retains its own typography and palette. Preset thumbnails begin with a static SVG. Secondary project previews play briefly on hover or focus. The homepage blog list shows titles and dates.
 
 Vinext requires the React/RSC Vite plugins and `react-server-dom-webpack` indirectly. Keep those dependencies even though page components do not import them. The `next` package supplies metadata/configuration types and TypeScript tooling; no Next.js server runs on the VPS. The static build uses the prerender runner from the pinned Vinext version, so verify the export when upgrading it.
 

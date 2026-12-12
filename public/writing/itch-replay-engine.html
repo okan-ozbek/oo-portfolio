@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Three optimizations for my ITCH Replay Engine | Pixelware</title>
+  <meta name="description" content="Okan Can Özbek compares hash lookups, a single quote scan and incremental price levels in Cobalt, a C++ market replay engine.">
+  <link rel="icon" href="/favicon.svg">
+  <style>
+    body { margin: 0; color: #141413; background: #faf9f5; font: 19px/1.53 "Source Serif 4", Georgia, serif; }
+    header, main { width: min(88%, 680px); margin: auto; }
+    header, h1, h2, footer { font-family: "DM Sans", Arial, sans-serif; }
+    header { display: flex; align-items: center; min-height: 64px; border-bottom: 1px solid #dedcd2; }
+    header a { display: flex; align-items: center; gap: 8px; font-size: 23px; font-weight: 750; letter-spacing: -.045em; }
+    header a::before { content: ""; width: 32px; height: 32px; background: #ae4027; mask: url("/pixelware-logo.svg") center/contain no-repeat; }
+    a { color: inherit; text-decoration: none; }
+    a:hover, footer a { text-decoration: underline; text-underline-offset: .2em; }
+    h1 { margin: 1em 0 .45em; font-size: clamp(36px,6vw,58px); letter-spacing: -.055em; line-height: 1.04; text-wrap: balance; }
+    h2 { margin: 1.5em 0 .4em; font-size: clamp(24px, 3.4vw, 29px); letter-spacing: -.04em; line-height: 1.16; }
+    p { margin: 0 0 1em; }
+    strong { color: #993923; }
+    footer { border-top: 1px solid #dedcd2; padding: 22px 0 54px; margin-top: 40px; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <header><a href="/">Pixelware</a></header>
+  <main>
+    <article>
+      <h1>Three optimizations for my ITCH Replay Engine</h1>
+      <p>How much work should it take to find the best bid and ask? In Cobalt, my C++ engine for replaying ITCH market data, I used to walk the entire order book twice. With just two orders, that was fine. With 512, it mattered.</p>
+      <h2>Look up orders by ID</h2>
+      <p>When a cancellation arrives, I need to find one order. I don’t need the other IDs in sorted order. I tried a hash table alongside the original tree implementation. On the same binary input, median throughput rose from <strong>4.22 to 6.30 million events per second</strong>. Both versions accepted the same number of updates and produced the same final book.</p>
+      <h2>Find both quotes in one pass</h2>
+      <p>The first scan looked for the highest bid. The second looked for the lowest ask. I could keep track of both as I went. With 512 orders on each of eight instruments, median time for the full replay and scoring job fell from <strong>431 to 262 ms</strong>.</p>
+      <h2>Keep a running total at each price</h2>
+      <p>Most updates leave most prices alone. I tried maintaining the quantity at each price as orders changed. That let me read the best quotes straight from the price index. In a separate comparison against the single scan, median time dropped from <strong>246 to 89 ms</strong>.</p>
+      <p>Then I went back to two orders per instrument. Both versions took about 9.4 ms. That’s where I’d keep the simpler scan.</p>
+    </article>
+    <footer><a href="/#projects">More projects</a></footer>
+  </main>
+</body>
+</html>

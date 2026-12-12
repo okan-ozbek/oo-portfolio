@@ -8,20 +8,29 @@ import { portfolioShareImage, siteOrigin } from "../lib/site-metadata.mjs";
 export async function validateStaticExport(directory) {
   const root = resolve(directory instanceof URL ? fileURLToPath(directory) : directory);
   const html = await readFile(resolve(root, "index.html"), "utf8");
-  assert.match(html, /Pixelware - Complexity under control/);
-  assert.match(html, /Project index/);
-  assert.match(html, /Project 02/);
+  assert.match(html, /Pixelware.*Okan Can Özbek/);
+  assert.match(html, /Selected projects/);
+  assert.match(html, /src="\/valley\.webp"/);
+  assert.match(html, /id="about-title"/);
   assert.match(html, /Visual Hardware IDE/);
-  assert.match(html, /Project 03/);
-  assert.match(html, /Project 04/);
-  assert.match(html, /Project 05/);
-  assert.match(html, /Project 06/);
-  assert.equal([...html.matchAll(/<canvas\b/g)].length, 1, "Only the decorative hero uses a canvas; thumbnails are static images");
+  assert.match(html, /class="project-frame"/);
+  assert.match(html, /class="frame-grid"/);
+  assert.match(html, /class="frame-grid compact"/);
+  assert.match(html, /ITCH Replay Engine[^]*href="\/writing\/itch-replay-engine\.html">Read the blog post/);
+  assert.equal((html.match(/class="project"/g) ?? []).length, 3);
+  assert.doesNotMatch(html, /market-strip/);
+  for (const painting of ["sphere", "library", "bridge"]) {
+    assert.ok(html.includes(`src="/${painting}.webp"`), `Missing project painting: ${painting}`);
+  }
+  assert.match(html, /src="\/gears\.webp"/);
+  assert.doesNotMatch(html, /Project 0[2-6]|A space for the next/);
+  assert.doesNotMatch(html, /<canvas\b/, "The initial page works without a canvas");
   assert.match(html, /<script[^>]*>import\("\/assets\/[^"\s]+\.js"\)<\/script>/, "Client hydration bundle is required");
   const shareUrl = new URL(portfolioShareImage.url, siteOrigin).href;
   assert.ok(html.includes(`<meta property="og:image" content="${shareUrl}"`), "Social previews require an absolute image URL");
   assert.match(html, /<meta name="twitter:card" content="summary"/);
   const assets = new Set(["/favicon.svg", "/pixelware-logo.svg", "/index.rsc", "/404.html", "/sitemap.xml", "/robots.txt", portfolioShareImage.url]);
+  assets.add("/print-grain.svg");
   for (const match of html.matchAll(/(?:src|href)="(\/[^"#]+)"/g)) {
     const url = match[1].split('?')[0];
     // Blog pages are served from live SQLite content by the admin sidecar.

@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { portfolioMetadata, portfolioShareImage, shareAccent, shareCard, siteName, siteOrigin } from "../lib/site-metadata.mjs";
+import { portfolioMetadata, portfolioShareImage, shareCard, siteName, siteOrigin } from "../lib/site-metadata.mjs";
 import "./globals.css";
 
+const { themeColor, ...pageMetadata } = portfolioMetadata;
 export const metadata: Metadata = {
-  ...portfolioMetadata,
+  ...pageMetadata,
   metadataBase: new URL(siteOrigin),
   alternates: { canonical: "/" },
   openGraph: {
-    ...portfolioMetadata,
+    ...pageMetadata,
     siteName,
     type: "website",
     url: "/",
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: shareAccent };
+export const viewport: Viewport = { themeColor };
 
 export default function RootLayout({
   children,

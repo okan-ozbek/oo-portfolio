@@ -45,6 +45,36 @@ export const projects = [
 ];
 
 export const about = [
-  "I’m Okan Can Özbek, a backend and systems engineer in Amsterdam with 5+ years of production experience. At Warner Bros. Discovery, I led caching work that reduced search latency by approximately 98% and cut upstream requests by approximately 40%.",
-  "At FANSTR, I redesigned API integrations to reduce failed external transactions by approximately 25-30%. Through Pixelware, I build in C++, Go, and TypeScript, evaluating latency, contention, and correctness. I use tests and observability to validate decisions and take systems from architecture through production rollout.",
+  "At Warner Bros. Discovery, I led the caching work that cut search latency by about 98%.",
+  "Here at Pixelware, I experiment with C++, Go and TypeScript.",
+];
+
+export const replayArticle = "/writing/itch-replay-engine.html";
+
+// Public repositories fill any open slots after the portfolio projects.
+export const repositories = [
+  {
+    id: "radish",
+    name: "RadishDB",
+    href: "https://github.com/okan-ozbek/radish",
+    description: "A persistent key-value store written in C++23, inspired by Redis.",
+    thumbnail: "storage",
+    painting: "/library.webp",
+  },
+  {
+    id: "orderbook",
+    name: "Limit Order Book",
+    href: "https://github.com/okan-ozbek/orderbook",
+    description: "A C++ matching engine that fills orders by price and arrival time.",
+    thumbnail: "orders",
+    painting: "/bridge.webp",
+  },
+  {
+    id: "stateforge",
+    name: "StateForge",
+    href: "https://github.com/pixelware-nl/stateforge",
+    description: "A visual editor for building hierarchical state machines in Unity.",
+    thumbnail: "states",
+    painting: "/sphere.webp",
+  },
 ];

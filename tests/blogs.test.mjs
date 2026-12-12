@@ -250,7 +250,13 @@ test('LinkedIn OAuth state is bound to its browser and session without weakening
 test('homepage serves current projects and articles in HTML and blog pagination works without JavaScript',async t=>{
   const app=await fixture(t);await app.login();
   const markup=html=>html.replace(/<script\b[^]*?<\/script>/g,'');
-  let html=await (await app.request('/',{anonymous:true})).text();assert.match(markup(html),/Visual Hardware IDE/);assert.equal((html.match(/<canvas\b/g)??[]).length,1);
+  let html=await (await app.request('/',{anonymous:true})).text();
+  assert.match(markup(html),/Visual Hardware IDE/);
+  assert.match(markup(html),/src="\/valley\.webp"/);
+  assert.match(markup(html),/class="project-frame"[^]*ITCH Replay Engine[^]*href="\/writing\/itch-replay-engine\.html">Read the blog post/);
+  assert.equal((markup(html).match(/class="project"/g)??[]).length,3);
+  assert.doesNotMatch(markup(html),/lucide-arrow-up-right/);
+  assert.doesNotMatch(markup(html),/<canvas\b|Project 0[2-6]/);
   const projects=(await (await app.request('/api/admin/projects')).json()).projects;
   let project=projects[0];
   const response=await app.request('/api/admin/projects/'+project.id,{method:'PUT',body:{version:project.version,project:{...project,title:'Server rendered project',url:'/blog/project-writeup'}}});assert.equal(response.status,200);project=(await response.json()).project;
@@ -261,15 +267,25 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   assert.match(html,/id="home-data"/);assert.match(html,/home-client\.js/);
   await app.request('/api/admin/projects/'+project.id,{method:'PUT',body:{version:project.version,project:{...project,state:'draft'}}});
   html=await (await app.request('/',{anonymous:true})).text();assert.doesNotMatch(html,/Server rendered project/);
+  assert.match(markup(html),/id="projects"[^]*StateForge/);
+  assert.doesNotMatch(markup(html),/Visual Hardware IDE/);
+  assert.match(markup(html),/href="#about">About/);
+  const teaser=projects[1];
+  const edited=await app.request('/api/admin/projects/'+teaser.id,{method:'PUT',body:{
+    version:teaser.version,project:{...teaser,description:'A real work in progress.'}
+  }});
+  assert.equal(edited.status,200);
   for(let i=0;i<6;i++){app.advance(1000);const post=await app.create('Pagination entry '+i);await app.action(post,'publish');}
   html=markup(await (await app.request('/',{anonymous:true})).text());
+  assert.match(html,/A real work in progress\./);
+  assert.equal((html.match(/class="home-blog-row"/g)??[]).length,3);
   assert.match(html,/<div class="home-blog-more"><a href="\/blog">Read more<\/a><\/div>/);
   assert.doesNotMatch(html,/Next page|Read more ↓|motion-control|Pause animations|ORDER IN THE NOISE|52\.3676|4\.9041/);
   assert.match(html,/<a class="nav-projects" href="#projects">Projects<\/a>/);
   assert.match(html,/<a class="nav-blog" href="\/blog">Blog<\/a>/);
-  assert.match(html,/<a class="nav-contact" href="mailto:[^"]+">Contact<\/a>/);
-  assert.match(html,/<section class="contact-strip"[^>]*>[^]*?<a href="mailto:[^"]+">Contact<\/a><\/section>/);
-  assert.match(html,/<a class="explore-link" href="#projects">Explore the projects<\/a>/);
+  assert.match(html,/<a class="nav-contact" href="mailto:[^"]+">Get in touch/);
+  assert.match(html,/<section class="contact-strip"[^>]*>[^]*?<a href="mailto:[^"]+">o\.ozbek@pixelware\.nl/);
+  assert.match(html,/class="teaser">In progress/);
   const first=await (await app.request('/blog',{anonymous:true})).text(),second=await (await app.request('/blog?page=2',{anonymous:true})).text();
   for(const [page,path] of [[html,'/'],[first,'/blog'],[second,'/blog?page=2']]){
     assert.ok(page.includes(`<meta property="og:url" content="${origin}${path}">`));

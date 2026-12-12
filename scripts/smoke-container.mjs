@@ -24,7 +24,7 @@ assert.match(home.headers.get("content-type") ?? "", /text\/html/);
 assert.equal(home.headers.get("x-content-type-options"), "nosniff");
 assert.match(home.headers.get("cache-control") ?? "", /no-cache/);
 const html = await home.text();
-assert.match(html, /Pixelware - Complexity under control/);
+assert.match(html, /Pixelware.*Okan Can Özbek/);
 const script = html.match(/import\("(\/assets\/[^"\s]+\.js)"\)/)?.[1];
 assert.ok(script, "Page must load a hydration bundle");
 const asset = await request(script);
