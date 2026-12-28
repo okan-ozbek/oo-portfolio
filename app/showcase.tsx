@@ -40,15 +40,15 @@ function ProjectItem({ project, repository, trackView }: { project: HomeProject;
         onAuxClick={event => {
           if (event.button === 1) recordView?.();
         }}
-        aria-labelledby={repository ? `${id}-name ${id}-destination` : undefined}
+        aria-label={repository ? `${name} on GitHub` : undefined}
         aria-describedby={repository && describedBy ? describedBy : undefined}
       >
         {repository ? (
           <>
-            <span className="repository-name" id={`${id}-name`}>{name}</span>
+            <span className="repository-name">{name}</span>
             {description && <span className="repository-description" id={descriptionId}>{description}</span>}
             {caption && <span className="repository-caption" id={captionId}>{caption}</span>}
-            <span className="repository-destination" id={`${id}-destination`}>GitHub</span>
+            <span className="repository-destination" aria-hidden="true" />
           </>
         ) : name}
       </a>

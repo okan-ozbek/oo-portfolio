@@ -288,7 +288,8 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   assert.match(repositoryCard,/>Server rendered project<\/span>/);
   assert.match(repositoryCard,/>Replays historical market data\.<\/span>/);
   assert.match(repositoryCard,/>C\+\+<\/span>/);
-  assert.match(repositoryCard,/>GitHub<\/span>/);
+  assert.match(repositoryCard,/aria-label="Server rendered project on GitHub"/);
+  assert.match(repositoryCard,/<span class="repository-destination" aria-hidden="true"><\/span>/);
   await app.request('/api/admin/projects/'+project.id,{method:'PUT',body:{version:project.version,project:{...project,state:'draft'}}});
   html=await (await app.request('/',{anonymous:true})).text();assert.doesNotMatch(html,/Server rendered project/);
   for(let i=0;i<6;i++){app.advance(1000);const post=await app.create('Pagination entry '+i);await app.action(post,'publish');}
@@ -299,6 +300,7 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   assert.match(html,/<a class="repository-link" href="https:\/\/github\.com\/okan-ozbek\/radish"/);
   assert.match(html,/<a class="repository-link" href="https:\/\/github\.com\/okan-ozbek\/data-structures"/);
   assert.match(html,/<footer class="site-footer" id="contact">[^]*?<a href="mailto:[^"]+">Email<\/a><\/footer>/);
+  assert.match(html,/<a href="https:\/\/linkedin\.com\/in\/oo-dev"[^>]*>LinkedIn<\/a>/);
   const first=await (await app.request('/blog',{anonymous:true})).text(),second=await (await app.request('/blog?page=2',{anonymous:true})).text();
   assert.match(first,/<p class="post-summary">Summary of Pagination entry 5<\/p>/);
   assert.match(second,articleListing);
