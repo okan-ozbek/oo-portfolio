@@ -1,11 +1,14 @@
 @import "../server/blog/site.css";
 
+.site-shell {
+  max-width: 42rem;
+}
+
 .site-section.home-about {
   margin-top: 2.25rem;
 }
 
 .home-about p {
-  max-width: 65ch;
   margin: 0;
   color: var(--muted);
 }
