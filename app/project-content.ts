@@ -25,20 +25,3 @@ export function githubRepositoryKey(href = "") {
   const match = /^https?:\/\/(?:www\.)?github\.com\/([a-z0-9][a-z0-9-]*\/[a-z0-9_.-]+)\/?(?:[?#].*)?$/i.exec(href);
   return match?.[1].replace(/\.git$/i, "").toLowerCase();
 }
-
-export const featuredRepositories = [
-  {
-    id: "radish",
-    name: "Radish",
-    href: "https://github.com/okan-ozbek/radish",
-    description: "A Redis-inspired key-value store.",
-    caption: "C++",
-  },
-  {
-    id: "data-structures",
-    name: "Data structures",
-    href: "https://github.com/okan-ozbek/data-structures",
-    description: "Core data structures implemented from scratch.",
-    caption: "C++",
-  },
-];

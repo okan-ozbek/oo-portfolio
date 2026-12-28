@@ -51,9 +51,13 @@ test('blog drafts, previews, and uploads require admin access and mutation prote
 
 test('published snapshots stay unchanged while drafts autosave; stale writes and slug changes fail',async t=>{
   const app=await fixture(t);await app.login();let post=await app.create('Published title');
+  post=await app.save(post,{tags:['C++','Systems & hardware']});
   const before=post;post=await app.action(post,'publish',{note:'Initial release'});
   assert.equal(post.status,'published');assert.equal(post.hasUnpublishedChanges,false);
-  const live=await app.request(`/blog/${post.slug}`,{anonymous:true});assert.equal(live.status,200);assert.equal(live.headers.get('x-robots-tag'),null);assert.match(await live.text(),/Published title/);
+  const live=await app.request(`/blog/${post.slug}`,{anonymous:true});assert.equal(live.status,200);assert.equal(live.headers.get('x-robots-tag'),null);
+  const liveHtml=await live.text();
+  assert.match(liveHtml,/Published title/);
+  assert.match(liveHtml,/<ul class="blog-tags" role="list" aria-label="Tags"><li class="site-tag">C\+\+<\/li><li class="site-tag">Systems &amp; hardware<\/li><\/ul>/);
   const share=await app.request(`/blog/share/${post.slug}.jpg`,{anonymous:true});assert.equal(share.status,200);assert.equal(share.headers.get('content-type'),'image/jpeg');
   const shareSize=await sharp(Buffer.from(await share.arrayBuffer())).metadata();assert.equal(shareSize.width,1200);assert.equal(shareSize.height,630);
   assert.equal((await app.admin(`/${post.id}`,{method:'PATCH',body:{version:before.version,post:{}}})).status,409);
