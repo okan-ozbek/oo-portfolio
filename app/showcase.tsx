@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ContactLinks, SiteHeader } from "../lib/site-chrome.mjs";
 import { BlogFeed, type BlogPage } from "./blog-feed";
-import { about, fallbackProjects, featuredRepositories, githubRepositoryKey, placeholderProjectNames, type HomeProject } from "./project-content";
+import { about, fallbackProjects, githubRepositoryKey, placeholderProjectNames, type HomeProject } from "./project-content";
 
 export type HomeData = {
   projects: HomeProject[];
@@ -93,7 +93,7 @@ export function Showcase({ initialData }: { initialData?: HomeData } = {}) {
     .filter(project => project.href || placeholderProjectNames.get(project.id) !== project.name)
     .map(project => ({ project, repositoryKey: githubRepositoryKey(project.href) }));
   const listedRepositories = new Set(visibleProjects.map(({ repositoryKey }) => repositoryKey));
-  const remainingFeatured = featuredRepositories.filter(project => !listedRepositories.has(githubRepositoryKey(project.href)));
+  // const remainingFeatured = featuredRepositories.filter(project => !listedRepositories.has(githubRepositoryKey(project.href)));
 
   return (
     <div className="site-shell">
@@ -114,9 +114,6 @@ export function Showcase({ initialData }: { initialData?: HomeData } = {}) {
           <ul className="home-projects" role="list">
             {visibleProjects.map(({ project, repositoryKey }) => (
               <ProjectItem key={project.id} project={project} repository={Boolean(repositoryKey)} trackView />
-            ))}
-            {remainingFeatured.map(project => (
-              <ProjectItem key={project.id} project={project} repository />
             ))}
           </ul>
         </section>
