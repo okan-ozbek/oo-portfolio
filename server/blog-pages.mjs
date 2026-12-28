@@ -81,7 +81,7 @@ export function articlePage(post, author, suggestions, origin, {preview=false,pu
         <div class="blog-byline">${authorLink}<span>${publishedAt ? publishedTime(publishedAt) : 'Draft'} · ${readingTime} min read</span>
           ${updatedAt && publishedAt && updatedAt !== publishedAt ? `<span>Updated ${date(updatedAt)}</span>` : ''}
         </div>
-        ${post.tags.length ? `<p class="blog-tags">${post.tags.map(e).join(' · ')}</p>` : ''}
+        ${post.tags.length ? `<ul class="blog-tags" role="list" aria-label="Tags">${post.tags.map(tag => `<li class="site-tag">${e(tag)}</li>`).join('')}</ul>` : ''}
       </header>
       <div class="blog-content">${renderMarkdown(post.markdown)}</div>
       ${revisions ? `<footer class="site-section blog-changelog" aria-label="Article changelog"><h2>Revision notes</h2><ol>${revisions}</ol></footer>` : ''}
