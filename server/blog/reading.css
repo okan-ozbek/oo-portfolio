@@ -81,6 +81,10 @@
   font: 1rem/1.75 var(--site-sans);
 }
 
+.blog-content :is(code, pre) {
+  font-family: ui-monospace, Consolas, "Liberation Mono", monospace;
+}
+
 .site-shell .blog-content :is(h1, h2, h3, h4, h5, h6, strong) {
   color: var(--foreground);
 }
