@@ -1,117 +1,133 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { ArrowUpRight } from "lucide-react";
-import { DataVisual } from "./data-visual";
-import { BlogArtwork } from './blog-artwork';
-import { BlogFeed } from './blog-feed';
-import { about, projects as initialProjects } from "./project-content";
-import { SiteFooter, siteContact } from '../lib/site-footer.mjs';
+import { useEffect, useState } from "react";
+import { siteContact } from "../lib/site-footer.mjs";
+import { BlogFeed, type BlogPage } from "./blog-feed";
+import { about, fallbackProjects, featuredRepositories, githubRepositoryKey, placeholderProjectNames, type HomeProject } from "./project-content";
 
-function subscribeMotion(callback: () => void) {
-  const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-  query.addEventListener("change", callback);
-  return () => query.removeEventListener("change", callback);
-}
-const getReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+export type HomeData = {
+  projects: HomeProject[];
+  blogPage: BlogPage;
+  resumeAvailable: boolean;
+};
 
-export type ProjectCard = {id:string;name:string;category:string;description:string;href?:string;visual?:typeof initialProjects[number]['visual'];thumbnail:string};
-const fallbackProjects:ProjectCard[] = initialProjects.map(project=>({...project,thumbnail:'project-'+project.visual}));
-export type HomeData={projects:ProjectCard[];blogPage:import('./blog-feed').BlogPage;resumeAvailable:boolean};
-export function Showcase({initialData}:{initialData?:HomeData}={}) {
-  const [projects,setProjects]=useState<ProjectCard[]>(initialData?.projects??fallbackProjects);
-  useEffect(()=>{
-    const controller=new AbortController();
-    fetch('/api/public/projects',{signal:controller.signal,cache:'no-store'}).then(response=>{if(!response.ok)throw new Error();return response.json();}).then(data=>{
-      if(controller.signal.aborted)return;
-      setProjects(data.projects.map((project:{id:string;title:string;caption:string;description:string;url:string;state:string;thumbnail:string})=>{
-        const original=initialProjects.find(item=>'project-'+item.visual===project.thumbnail);
-        return {id:project.id,name:project.title,category:project.caption,description:project.description,href:project.state==='published'?project.url:undefined,visual:original?.visual,thumbnail:project.thumbnail};
-      }));
-    }).catch(()=>{/* Preserve the static showcase if the service is unavailable. */});
-    return()=>controller.abort();
-  },[initialData]);
-  const reducedMotion = useSyncExternalStore(subscribeMotion, getReducedMotion, () => false);
-  const [resumeAvailable, setResumeAvailable] = useState(initialData?.resumeAvailable??false);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/public/resume', { signal: controller.signal, cache: 'no-store' })
-      .then(response => response.ok ? response.json() : null)
-      .then(data => { if (!controller.signal.aborted) setResumeAvailable(data?.available === true); })
-      .catch(() => { /* The portfolio remains usable when no resume is published. */ });
-    return () => controller.abort();
-  }, [initialData]);
-  const playing = !reducedMotion;
-  const projectCount = String(projects.length).padStart(2, "0");
+type PublicProject = {
+  id: string;
+  title: string;
+  state: string;
+  url: string;
+  description: string;
+  caption: string;
+};
+
+function ProjectItem({ project, repository, trackView }: { project: HomeProject; repository: boolean; trackView?: boolean }) {
+  const { id, name, href, description, caption } = project;
+  if (!href) return <li>{name} <small className="home-teaser">Coming soon</small></li>;
+
+  const recordView = trackView ? () => navigator.sendBeacon?.(`/api/public/projects/${id}/view`) : undefined;
+  const descriptionId = description ? `${id}-description` : undefined;
+  const captionId = caption ? `${id}-caption` : undefined;
+  const describedBy = [descriptionId, captionId].filter(Boolean).join(" ");
 
   return (
-    <div className="site-frame" id="top" data-motion={playing ? "on" : "off"}>
-      <a className="skip-link" href="#projects">Skip to projects</a>
-      <header className="site-header">
-        <a className="wordmark site-wordmark" href="#top" aria-label="Pixelware, home">
-          <span className="brand-icon" aria-hidden="true" />Pixelware<span className="brand-period">.</span>
-        </a>
-        <nav aria-label="Main navigation">
-          <a className="nav-projects" href="#projects">Projects</a>
-          <a className="nav-blog" href="/blog">Blog</a>
-          <a className="nav-contact" href={`mailto:${siteContact.email}`}>{siteContact.label}</a>
-        </nav>
+    <li>
+      <a
+        className={repository ? "repository-link" : undefined}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={recordView}
+        onAuxClick={event => {
+          if (event.button === 1) recordView?.();
+        }}
+        aria-labelledby={repository ? `${id}-name ${id}-destination` : undefined}
+        aria-describedby={repository && describedBy ? describedBy : undefined}
+      >
+        {repository ? (
+          <>
+            <span className="repository-name" id={`${id}-name`}>{name}</span>
+            {description && <span className="repository-description" id={descriptionId}>{description}</span>}
+            {caption && <span className="repository-caption" id={captionId}>{caption}</span>}
+            <span className="repository-destination" id={`${id}-destination`}>GitHub</span>
+          </>
+        ) : name}
+      </a>
+    </li>
+  );
+}
+
+export function Showcase({ initialData }: { initialData?: HomeData } = {}) {
+  const [projects, setProjects] = useState(initialData?.projects ?? fallbackProjects);
+  const [resumeAvailable, setResumeAvailable] = useState(initialData?.resumeAvailable ?? false);
+
+  useEffect(() => {
+    if (initialData) return;
+    const controller = new AbortController();
+    const options = { signal: controller.signal, cache: "no-store" } as const;
+
+    fetch("/api/public/projects", options)
+      .then(response => response.ok ? response.json() : null)
+      .then((data: { projects: PublicProject[] } | null) => {
+        if (controller.signal.aborted || !data) return;
+        setProjects(data.projects.map(({ id, title, state, url, description, caption }) => ({
+          id,
+          name: title,
+          href: state === "published" ? url : undefined,
+          description,
+          caption,
+        })));
+      })
+      .catch(() => { /* Keep the fallback projects if the API is unavailable. */ });
+
+    fetch("/api/public/resume", options)
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (!controller.signal.aborted) setResumeAvailable(data?.available === true);
+      })
+      .catch(() => { /* A static export does not require the resume service. */ });
+
+    return () => controller.abort();
+  }, [initialData]);
+
+  const visibleProjects = projects
+    .filter(project => project.href || placeholderProjectNames.get(project.id) !== project.name)
+    .map(project => ({ project, repositoryKey: githubRepositoryKey(project.href) }));
+  const listedRepositories = new Set(visibleProjects.map(({ repositoryKey }) => repositoryKey));
+  const remainingFeatured = featuredRepositories.filter(project => !listedRepositories.has(githubRepositoryKey(project.href)));
+
+  return (
+    <div className="home">
+      <header className="home-masthead">
+        <span className="home-logo" aria-hidden="true" />
+        <h1>Pixelware</h1>
       </header>
 
       <main>
-        <section className="intro" aria-labelledby="intro-title">
-          <div className="intro-copy">
-            <h1 id="intro-title">Software.<br /><span>With an edge.</span></h1>
-            <p className="intro-description">Systems, tools, and experiments.<br />Built with understanding and quality.</p>
-            <a className="explore-link" href="#projects">Explore the projects</a>
-          </div>
-          <div className="intro-visual" aria-hidden="true">
-            <div className="visual-corner corner-tl" /><div className="visual-corner corner-tr" />
-            <DataVisual kind="terrain" playing={playing} />
-            <div className="visual-corner corner-bl" /><div className="visual-corner corner-br" />
-          </div>
+        <section className="home-about" id="about" aria-labelledby="about-title">
+          <h2 id="about-title">About</h2>
+          <p>{about}</p>
         </section>
 
-        <section className="projects-section" id="projects" aria-labelledby="projects-title">
-          <div className="section-heading">
-            <div className="section-heading-title"><h2 id="projects-title">Project index<span className="title-count">({projectCount})</span></h2></div>
-          </div>
-          <div className="project-grid">
-            {projects.map(project => (
-              <article className={`project-card project-card--${project.visual??'static'}`} key={project.id} aria-labelledby={`project-${project.id}`}>
-                <div className="project-visual" aria-hidden="true">
-                  <BlogArtwork preset={project.thumbnail} seed={project.id} src={`/blog/art/${project.thumbnail}.svg?seed=${encodeURIComponent(project.id)}`} playing={playing}/>
-                </div>
-                <div className="project-info">
-                  <div className="project-category mono">{project.category}</div>
-                  <div className="project-title-row">
-                    <h3 id={`project-${project.id}`}>
-                      {project.href ? <a className="project-link" href={project.href} onClick={()=>{navigator.sendBeacon?.(`/api/public/projects/${project.id}/view`);}} onAuxClick={event=>{if(event.button===1)navigator.sendBeacon?.(`/api/public/projects/${project.id}/view`);}} target="_blank" rel="noopener noreferrer" aria-label={`View ${project.name} (opens in a new tab)`}>{project.name}</a> : project.name}
-                    </h3>
-                    <span className="project-status">{project.href ? <>View project <ArrowUpRight size={11} aria-hidden="true" /></> : "Coming soon"}</span>
-                  </div>
-                  <p>{project.description}</p>
-                </div>
-              </article>
+        <section id="projects" aria-labelledby="projects-title">
+          <h2 id="projects-title">Projects</h2>
+          <ul className="home-projects" role="list">
+            {visibleProjects.map(({ project, repositoryKey }) => (
+              <ProjectItem key={project.id} project={project} repository={Boolean(repositoryKey)} trackView />
             ))}
-          </div>
-          <p className="projects-footnote">The development and exploration of systems engineering.</p>
+            {remainingFeatured.map(project => (
+              <ProjectItem key={project.id} project={project} repository />
+            ))}
+          </ul>
         </section>
 
-        <section className="about-section" id="about" aria-labelledby="about-title">
-          <h2 id="about-title">About me</h2>
-          <div className="about-copy">{about.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</div>
-        </section>
-
-        <BlogFeed initialPage={initialData?.blogPage} playing={playing} />
-
-        <section className="contact-strip" id="contact" aria-labelledby="contact-title">
-          <div><span className="eyebrow">AN OPEN CHANNEL</span><h2 id="contact-title">Have something in mind?</h2></div>
-          <a href={`mailto:${siteContact.email}`}>{siteContact.label}</a>
-        </section>
+        <BlogFeed initialPage={initialData?.blogPage} />
       </main>
 
-      <SiteFooter resumeAvailable={resumeAvailable}/>
+      <footer className="home-footer" id="contact">
+        {resumeAvailable && <a href="/resume.pdf" download>Resume PDF</a>}
+        <a href={siteContact.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href={`mailto:${siteContact.email}`}>Email</a>
+      </footer>
     </div>
   );
 }

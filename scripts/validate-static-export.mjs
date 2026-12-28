@@ -9,14 +9,11 @@ export async function validateStaticExport(directory) {
   const root = resolve(directory instanceof URL ? fileURLToPath(directory) : directory);
   const html = await readFile(resolve(root, "index.html"), "utf8");
   assert.match(html, /Pixelware - Complexity under control/);
-  assert.match(html, /Project index/);
-  assert.match(html, /Project 02/);
+  assert.match(html, /<h2[^>]*>About<\/h2>[^]*<h2[^>]*>Projects<\/h2>[^]*<h2[^>]*>Blog<\/h2>/);
   assert.match(html, /Visual Hardware IDE/);
-  assert.match(html, /Project 03/);
-  assert.match(html, /Project 04/);
-  assert.match(html, /Project 05/);
-  assert.match(html, /Project 06/);
-  assert.equal([...html.matchAll(/<canvas\b/g)].length, 1, "Only the decorative hero uses a canvas; thumbnails are static images");
+  assert.match(html, /href="https:\/\/github\.com\/okan-ozbek\/radish"/);
+  assert.match(html, /href="https:\/\/github\.com\/okan-ozbek\/data-structures"/);
+  assert.doesNotMatch(html, /<canvas\b|<details\b|<img\b|>Project 0[2-6]</);
   assert.match(html, /<script[^>]*>import\("\/assets\/[^"\s]+\.js"\)<\/script>/, "Client hydration bundle is required");
   const shareUrl = new URL(portfolioShareImage.url, siteOrigin).href;
   assert.ok(html.includes(`<meta property="og:image" content="${shareUrl}"`), "Social previews require an absolute image URL");
@@ -25,7 +22,7 @@ export async function validateStaticExport(directory) {
   for (const match of html.matchAll(/(?:src|href)="(\/[^"#]+)"/g)) {
     const url = match[1].split('?')[0];
     // Blog pages are served from live SQLite content by the admin sidecar.
-    if (url !== '/blog' && !url.startsWith('/blog/art/') && !url.startsWith('/blog/media/')) assets.add(url);
+    if (url !== '/blog' && !url.startsWith('/blog/')) assets.add(url);
   }
   for (const match of html.matchAll(/import\("(\/assets\/[^"\s]+\.js)"\)/g)) assets.add(match[1]);
   for (const url of assets) {

@@ -250,26 +250,50 @@ test('LinkedIn OAuth state is bound to its browser and session without weakening
 test('homepage serves current projects and articles in HTML and blog pagination works without JavaScript',async t=>{
   const app=await fixture(t);await app.login();
   const markup=html=>html.replace(/<script\b[^]*?<\/script>/g,'');
-  let html=await (await app.request('/',{anonymous:true})).text();assert.match(markup(html),/Visual Hardware IDE/);assert.equal((html.match(/<canvas\b/g)??[]).length,1);
+  let html=await (await app.request('/',{anonymous:true})).text();
+  assert.match(markup(html),/Visual Hardware IDE/);
+  assert.doesNotMatch(markup(html),/<canvas\b|<details\b|<img\b|Project 0[2-6]/);
+  assert.match(markup(html),/<h1>Pixelware<\/h1>/);
+  assert.doesNotMatch(markup(html),/↗/);
   const projects=(await (await app.request('/api/admin/projects')).json()).projects;
   let project=projects[0];
+  const teaser=projects[1];
+  assert.equal((await app.request('/api/admin/projects/'+teaser.id,{method:'PUT',body:{
+    version:teaser.version,project:{...teaser,title:'Custom project teaser'},
+  }})).status,200);
   const response=await app.request('/api/admin/projects/'+project.id,{method:'PUT',body:{version:project.version,project:{...project,title:'Server rendered project',url:'/blog/project-writeup'}}});assert.equal(response.status,200);project=(await response.json()).project;
   let article=await app.create('Server rendered article');article=await app.action(article,'publish');
   const draft=await app.create('PRIVATE DRAFT NOT FOR HOMEPAGE');
   html=await (await app.request('/',{anonymous:true})).text();
-  assert.match(markup(html),/Server rendered project/);assert.match(markup(html),/href="\/blog\/project-writeup"/);assert.match(markup(html),new RegExp(`<h3><a href="/blog/${article.slug}">Server rendered article</a></h3>`));assert.doesNotMatch(html,/PRIVATE DRAFT NOT FOR HOMEPAGE/);
+  assert.match(markup(html),/Server rendered project/);
+  assert.match(markup(html),/href="\/blog\/project-writeup"/);
+  assert.match(markup(html),/<li>Custom project teaser(?:<!-- -->)? <small class="home-teaser">Coming soon<\/small><\/li>/);
+  assert.match(markup(html),new RegExp(`<li><a href="/blog/${article.slug}">Server rendered article</a><time date[Tt]ime="[^"]+">Oct 31, 2026</time></li>`));
+  assert.doesNotMatch(html,/PRIVATE DRAFT NOT FOR HOMEPAGE/);
   assert.match(html,/id="home-data"/);assert.match(html,/home-client\.js/);
+  const savedRepository=await app.request('/api/admin/projects/'+project.id,{method:'PUT',body:{
+    version:project.version,
+    project:{...project,url:'https://github.com/example/replay-engine',caption:'C++',description:'Replays historical market data.'},
+  }});
+  assert.equal(savedRepository.status,200);
+  project=(await savedRepository.json()).project;
+  html=markup(await (await app.request('/',{anonymous:true})).text());
+  const repositoryCard=html.match(/<a class="repository-link" href="https:\/\/github\.com\/example\/replay-engine"[^>]*>[^]*?<\/a>/)?.[0];
+  assert.ok(repositoryCard);
+  assert.match(repositoryCard,/>Server rendered project<\/span>/);
+  assert.match(repositoryCard,/>Replays historical market data\.<\/span>/);
+  assert.match(repositoryCard,/>C\+\+<\/span>/);
+  assert.match(repositoryCard,/>GitHub<\/span>/);
   await app.request('/api/admin/projects/'+project.id,{method:'PUT',body:{version:project.version,project:{...project,state:'draft'}}});
   html=await (await app.request('/',{anonymous:true})).text();assert.doesNotMatch(html,/Server rendered project/);
   for(let i=0;i<6;i++){app.advance(1000);const post=await app.create('Pagination entry '+i);await app.action(post,'publish');}
   html=markup(await (await app.request('/',{anonymous:true})).text());
-  assert.match(html,/<div class="home-blog-more"><a href="\/blog">Read more<\/a><\/div>/);
-  assert.doesNotMatch(html,/Next page|Read more ↓|motion-control|Pause animations|ORDER IN THE NOISE|52\.3676|4\.9041/);
-  assert.match(html,/<a class="nav-projects" href="#projects">Projects<\/a>/);
-  assert.match(html,/<a class="nav-blog" href="\/blog">Blog<\/a>/);
-  assert.match(html,/<a class="nav-contact" href="mailto:[^"]+">Contact<\/a>/);
-  assert.match(html,/<section class="contact-strip"[^>]*>[^]*?<a href="mailto:[^"]+">Contact<\/a><\/section>/);
-  assert.match(html,/<a class="explore-link" href="#projects">Explore the projects<\/a>/);
+  assert.match(html,/<a class="home-blog-archive" href="\/blog">All posts<\/a>/);
+  assert.deepEqual([...html.matchAll(/>Pagination entry (\d)<\/a>/g)].map(match=>match[1]),['5','4','3']);
+  assert.match(html,/<h2 id="about-title">About<\/h2>[^]*<h2 id="projects-title">Projects<\/h2>[^]*<h2 id="home-blog-title">Blog<\/h2>/);
+  assert.match(html,/<a class="repository-link" href="https:\/\/github\.com\/okan-ozbek\/radish"/);
+  assert.match(html,/<a class="repository-link" href="https:\/\/github\.com\/okan-ozbek\/data-structures"/);
+  assert.match(html,/<footer class="home-footer" id="contact">[^]*?<a href="mailto:[^"]+">Email<\/a><\/footer>/);
   const first=await (await app.request('/blog',{anonymous:true})).text(),second=await (await app.request('/blog?page=2',{anonymous:true})).text();
   for(const [page,path] of [[html,'/'],[first,'/blog'],[second,'/blog?page=2']]){
     assert.ok(page.includes(`<meta property="og:url" content="${origin}${path}">`));
@@ -280,7 +304,7 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   assert.doesNotMatch(first+second,/blog-load-area|data-blog-more|Read more ↓/);
   assert.match(first,/<h1>All blog posts<\/h1>/);
   const footer=page=>page.match(/<footer class="site-footer(?: site-frame)?">([^]*?)<\/footer>/)?.[1];
-  assert.ok(footer(html));assert.doesNotMatch(footer(html),/<svg/);assert.equal(footer(first),footer(html));assert.equal(footer(second),footer(html));
+  assert.ok(footer(first));assert.doesNotMatch(footer(first),/<svg/);assert.equal(footer(second),footer(first));
   assert.doesNotMatch(first+second,/Back to the website|motion-control/);
   assert.match(first,/aria-label="Page 1" aria-current="page"/);
   assert.match(second,/href="\/blog\?page=2" aria-label="Page 2" aria-current="page"/);
