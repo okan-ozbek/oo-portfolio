@@ -47,7 +47,7 @@ function ProjectItem({ project, repository, trackView }: { project: HomeProject;
           <>
             <span className="repository-name">{name}</span>
             {description && <span className="repository-description" id={descriptionId}>{description}</span>}
-            {caption && <span className="repository-caption" id={captionId}>{caption}</span>}
+            {caption && <span className="repository-caption site-tag" id={captionId}>{caption}</span>}
             <span className="repository-destination" aria-hidden="true" />
           </>
         ) : name}

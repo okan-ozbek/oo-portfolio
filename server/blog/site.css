@@ -137,6 +137,15 @@ body {
   line-height: 1.2;
 }
 
+.site-tag {
+  padding: 0.125rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
 .dated-posts {
   display: grid;
   gap: 1.125rem;
