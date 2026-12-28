@@ -1,4 +1,17 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;750&display=swap");
+@font-face {
+  font-family: Montserrat;
+  src: url("/fonts/montserrat/Montserrat.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Montserrat;
+  src: url("/fonts/montserrat/Montserrat-Italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+}
 
 :root {
   color-scheme: dark;
@@ -9,8 +22,8 @@
   --surface: #090909;
   --link-hover: #ff0000;
   --section-heading-size: clamp(1.875rem, 3.5vw, 2.1rem);
-  --site-sans: Inter, Arial, sans-serif;
-  --site-mono: ui-monospace, Consolas, monospace;
+  --site-sans: Montserrat, Arial, sans-serif;
+  --site-mono: var(--site-sans);
 }
 
 :root[data-theme="light"] {
@@ -51,9 +64,8 @@ body {
   gap: 0.65rem;
   margin: 0;
   font-size: clamp(2rem, 4vw, 2.75rem);
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.055em;
   text-decoration: none;
 }
 
