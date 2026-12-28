@@ -1,6 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
 
-/* Shared by the homepage and server-rendered blog pages. */
+/* Default tokens for admin editors and legacy blog content. */
 :root {
   --site-background: #111113;
   --site-surface: #19191c;

@@ -1,8 +1,6 @@
 # Pixelware — Complexity under control
 
-A static project showcase built with React, TypeScript, Vite/Vinext, and Tailwind CSS. A graphite palette, red accents, and a compact grid put the projects first. The six-card grid starts with the Visual Hardware IDE and includes five clearly labeled placeholders, with animated candlestick, network, and binary visuals; the market data is simulated. The homepage is rendered from live SQLite data by the Node service; Vite still produces a static fallback and the shared stylesheet. A private Node/SQLite service now powers the password-protected link studio at `/admin` and tracked redirects at `/r/<slug>`.
-
-Native Canvas 2D renders the animated visuals without an animation dependency. Motion respects reduced-motion preferences, and stops when canvases are outside the viewport or the tab is hidden.
+A portfolio built with React, TypeScript, and Vite/Vinext. The homepage and blog share Inter, a narrow reading column, and a light/dark toggle that remembers your choice. The Node service renders current content from SQLite, and Vite produces a static fallback. The same service powers the password-protected link studio at `/admin` and tracked redirects at `/r/<slug>`.
 
 ## Local development
 
@@ -79,11 +77,11 @@ workflow and optional LinkedIn setup](deploy/BLOGS.md).
 
 ## Project workspace
 
-Open **Projects** in /admin to create, edit, and delete homepage project cards. The first server startup backfills the six original cards once: Visual Hardware IDE is published and the other five are teasers. Deleting a backfilled card will not recreate it on restart.
+Open **Projects** in `/admin` to create, edit, and delete entries in the homepage project list. The first server startup backfills Visual Hardware IDE and five sample teasers. The homepage shows published projects and teasers with custom titles. Deleting a backfilled entry will not recreate it on restart.
 
-Each project has a title, caption (the category line), brief description, destination URL, and a thumbnail selected from the same sixteen animated scenes as the blog editor. Existing projects retain their original artwork. Choose **Draft** to keep a card private, **Teaser** to display it as Coming soon without exposing its destination, or **Published** to display a clickable card title. Published projects require an HTTP(S) destination or a local path such as /blog/my-post. **Save project** applies the selected visibility and returns to the overview. Changes to a published project go live when saved; choose Draft to remove it from the homepage while working.
+The editor stores each project’s title, caption, description, destination URL, and thumbnail. Choose **Draft** to keep an entry private, **Teaser** to display a title marked Coming soon, or **Published** to display a project link. A published GitHub repository URL displays a card with the saved caption and description. Published projects require an HTTP(S) destination or a local path such as `/blog/my-post`. **Save project** applies the selected visibility and returns to the overview.
 
-Projects persist in the existing SQLite database. The backend renders visible projects, the first blog page, and the resume link into the initial homepage HTML, so edits do not require a rebuild. The live homepage requires the Node service; npm start previews only the static fallback. The development proxy and NGINX deployment both route the public endpoint to the admin service.
+Projects persist in SQLite. The backend renders the project list, up to three recent posts, and the available resume link into the initial HTML. Featured GitHub repository details are defined in `app/project-content.ts`. The development proxy and NGINX route the homepage to the Node service, while `npm start` previews the static export.
 
 ## Build and check
 
@@ -127,19 +125,18 @@ See [the deployment guide](deploy/README.md) for DNS, certificate storage, verif
 
 | Location | Purpose |
 | --- | --- |
-| `app/project-content.ts` | Fallback projects and portfolio biography |
+| `app/project-content.ts` | Fallback projects, featured GitHub repositories, and short biography |
 | `app/page.tsx` | Static page entry point |
-| `app/showcase.tsx` | Project grid, navigation, contact, and footer |
-| `app/globals.css` | Palette, typography, responsive layout, and animations |
-| `app/data-visual.tsx` | Animated signal terrain, candlesticks, network cube, scrolling assembly and registers, 3D stack, black hole, and simulated P50/P99 latency chart |
+| `app/showcase.tsx` | Homepage masthead, About, projects, and contact links |
+| `app/blog-feed.tsx` | Dated homepage post list and archive link |
+| `app/globals.css` | Homepage project cards and section spacing |
+| `server/blog/site.css` | Shared public palette, Inter typography, and responsive layout |
 | `app/market-feed.ts` | Deterministic simulated trades, evolving OHLC candles, volume, and changing bullish/bearish phases |
 | `app/layout.tsx` | Metadata and favicon |
 | `components/ui/`, `public/icons/` | Retained primitives and licensed icons from the earlier portfolio |
 | `public/pixelware-logo.svg`, `public/favicon.svg` | Brand assets |
 | `scripts/`, `tests/` | Static export and deployment checks |
 | `deploy/` | NGINX, Caddy, and VPS instructions |
-
-The Google Fonts stylesheet loads Space Grotesk and IBM Plex Mono. The hero remains animated. Public project and blog thumbnails include static generated SVG images or uploaded images in the initial HTML. JavaScript progressively enhances preset thumbnails into animations; uploaded images remain static. The image stays visible if JavaScript or animation loading fails. Manage live project cards in the Projects admin workspace. app/project-content.ts provides only the build-time fallback.
 
 Vinext requires the React/RSC Vite plugins and `react-server-dom-webpack` indirectly. Keep those dependencies even though page components do not import them. The `next` package supplies metadata/configuration types and TypeScript tooling; no Next.js server runs on the VPS. The static build uses the prerender runner from the pinned Vinext version, so verify the export when upgrading it.
 

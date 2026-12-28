@@ -75,18 +75,13 @@ processor, Learning graph, Orbital mechanics, Reaction garden, Particle
 accelerator, Light laboratory, and Signal paths**. A second collection reuses
 the six original project animations: network, market, binary, stack, black hole,
 and latency. Choose a preset or upload a custom thumbnail. Articles have no banner.
-Thumbnails use 16:9 throughout the editor and reading lists. Gravity playground
+Thumbnails use 16:9 in the editor. Gravity playground
 simulates bouncing balls with gravity, wall impacts, and ball-to-ball collisions.
 
-Animations use the shared project rendering code and animation clock, pause
-offscreen or in hidden tabs, and respect reduced-motion preferences. On the
-homepage they also follow the existing Motion control. Static SVG/JPEG fallbacks
-remain available for loading, disabled JavaScript, and social previews.
-The homepage and blog share `server/blog/theme.css` for page colors, fonts,
-the Pixelware wordmark, header spacing, and the project-thumbnail gradient.
-Animated blog canvases are transparent over that shared gradient.
-Code blocks and Mermaid diagrams share the content colors and monospace font
-from that stylesheet, along with matching containers, headings, and copy controls.
+Editor animations pause offscreen or in hidden tabs and respect reduced-motion
+preferences. The homepage, archive, and related-post sections use dated text
+lists. The public blog uses the same Inter typography and saved theme as the
+homepage.
 
 ## Embedded content
 
