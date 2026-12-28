@@ -317,7 +317,7 @@ test('homepage serves current projects and articles in HTML and blog pagination 
     assert.match(page,/<meta name="twitter:card" content="summary">/);
   }
   assert.doesNotMatch(first+second,/blog-load-area|data-blog-more|Read more ↓/);
-  assert.match(first,/<h1>All blog posts<\/h1>/);
+  assert.match(first,/<h1>All blogs<\/h1>/);
   const footer=page=>page.match(/<footer class="site-footer" id="contact">([^]*?)<\/footer>/)?.[1];
   assert.equal(footer(first),homeContact);assert.equal(footer(second),homeContact);assert.equal(footer(html),undefined);
   assert.doesNotMatch(first+second,/Back to the website|motion-control/);

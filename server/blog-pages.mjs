@@ -100,11 +100,11 @@ function pagination(page,totalPages) {
 
 export function indexPage(posts, _nextCursor, origin, { page = 1, totalPages = 1, resumeAvailable = false } = {}) {
   return shell({
-    title: page > 1 ? `All blog posts · Page ${page}` : 'All blog posts',
+    title: page > 1 ? `All blogs · Page ${page}` : 'All blogs',
     description: 'Articles from Pixelware.',
     canonical: `${origin}/blog${page > 1 ? '?page=' + page : ''}`,
     resumeAvailable,
-    body: `<main class="blog-collection"><h1>All blog posts</h1>
+    body: `<main class="blog-collection"><h1>All blogs</h1>
       ${posts.length ? postList(posts, { includeSummary: true }) : '<p class="blog-empty">No posts yet.</p>'}
       ${pagination(page,totalPages)}
     </main>`,
