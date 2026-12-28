@@ -200,7 +200,7 @@ export function createBlogs({db,origin,now=Date.now,send,isAuthenticated,analyti
     const asset=/^\/blog\/assets\/([\w.-]+)$/.exec(path);
     if(asset){
       res.setHeader('Content-Security-Policy',blogCsp);res.removeHeader('X-Robots-Tag');
-      const source=['theme.css','blog.css','reader.js'].includes(asset[1]);
+      const source=['theme.css','site.css','content.css','reading.css','blog.css','reader.js'].includes(asset[1]);
       if(source||/^[\w-]+\.js$/.test(asset[1])){
         try{return await serveAsset(req,res,new URL(source?`./blog/${asset[1]}`:`./blog/vendor/${asset[1]}`,import.meta.url),asset[1].endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8');}
         catch(error){if(error.code==='ENOENT')throw new HttpError(404,'Asset not found.');throw error;}

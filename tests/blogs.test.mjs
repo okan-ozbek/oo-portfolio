@@ -173,7 +173,7 @@ test('feed pagination handles equal dates without duplicates; suggestions exclud
   const draft=await app.create('Secret suggestion');let cursor=null,ids=[];
   for(const count of [5,5,2]){const page=await (await app.request(`/api/public/blogs${cursor?`?cursor=${cursor}`:''}`,{anonymous:true})).json();assert.equal(page.posts.length,count);assert.equal(page.total,12);ids.push(...page.posts.map(post=>post.id));cursor=page.nextCursor;assert.doesNotMatch(JSON.stringify(page),/Secret suggestion/);}
   assert.equal(cursor,null);assert.equal(new Set(ids).size,12);assert.equal((await app.request('/api/public/blogs?cursor=broken')).status,400);
-  let post=posts[0];let html=await (await app.request(`/blog/${post.slug}`)).text();assert.match(html,/KEEP EXPLORING/);assert.doesNotMatch(html,/Secret suggestion/);
+  let post=posts[0];let html=await (await app.request(`/blog/${post.slug}`)).text();assert.match(html,/<h2 id="related-posts-title">Related posts<\/h2>/);assert.doesNotMatch(html,/Secret suggestion/);
   post=await app.save(post,{relatedIds:[posts[2].id,draft.id,posts[1].id]});post=await app.action(post,'publish');html=await (await app.request(`/blog/${post.slug}`)).text();const aside=html.split('<aside')[1];assert.ok(aside.indexOf('Public post 2')<aside.indexOf('Public post 1'));assert.doesNotMatch(aside,/Secret suggestion/);assert.doesNotMatch(aside,/Public post 3/);
   const sitemap=await (await app.request('/blog/sitemap.xml',{anonymous:true})).text();assert.match(sitemap,new RegExp(post.slug));assert.doesNotMatch(sitemap,new RegExp(draft.slug));
 });
@@ -207,23 +207,27 @@ test('ten technical scenes and all six project visuals preserve published thumbn
     post=await app.save(post,{thumbnail:spec});
     const art=await app.request(`/blog/art/${preset.id}.svg?seed=${post.id}`,{anonymous:true});assert.equal(art.status,200);assert.equal(art.headers.get('content-type'),'image/svg+xml');
     const svg=await art.text();assert.match(svg,/<svg/);assert.doesNotMatch(svg,/<text x="30" y="35">/);
-    const preview=await (await app.request(`/admin/blog-preview/${post.id}`)).text();assert.doesNotMatch(preview,/blog-hero-banner/);assert.ok(preview.indexOf('blog-site-header')<preview.indexOf('blog-article-layout'),'Navigation must precede the article');
+    const preview=await (await app.request(`/admin/blog-preview/${post.id}`)).text();assert.doesNotMatch(preview,/blog-hero-banner/);assert.ok(preview.indexOf('site-masthead')<preview.indexOf('blog-article-layout'),'Navigation must precede the article');
   }
   post=await app.action(post,'publish');const page=await (await app.request('/api/public/blogs',{anonymous:true})).json();assert.equal(page.posts[0].thumbnailPreset,'project-latency');assert.match(page.html,/\/blog\/art\/project-latency\.svg/);assert.doesNotMatch(page.html,/<canvas/);assert.match(page.html,/data-art-preset="project-latency"/);
   for(const path of ['/blog',`/blog/${post.slug}`]){
     const html=await (await app.request(path,{anonymous:true})).text();
     assert.match(html,/class="site-wordmark"[^>]*aria-label="Pixelware, home"/);
-    assert.match(html,/class="brand-icon"/);
-    const navigation=html.match(/<nav aria-label="Main navigation">([^]*?)<\/nav>/)?.[1];
-    assert.ok(navigation);
-    assert.match(navigation,/<a class="nav-projects" href="\/#projects">Projects<\/a>/);
-    assert.match(navigation,/<a class="nav-blog" href="\/blog">Blog<\/a>/);
-    assert.match(navigation,/<a class="nav-contact" href="mailto:[^"]+">Contact<\/a>/);
-    assert.match(html,/<section class="contact-strip site-frame"[^>]*>[^]*?<a href="mailto:[^"]+">Contact<\/a><\/section>/);
+    assert.match(html,/class="site-logo"/);
+    assert.match(html,/<script src="\/site-theme\.js"><\/script>/);
+    const themeToggle=html.match(/<button[^>]*data-theme-toggle=""[^>]*>[^]*?<\/button>/)?.[0];
+    assert.ok(themeToggle);
+    assert.equal((themeToggle.match(/<svg\b/g)??[]).length,2);
+    assert.match(themeToggle,/class="theme-action-label">Light mode<\/span>/);
+    assert.match(themeToggle,/class="theme-action-label">Dark mode<\/span>/);
+    assert.match(html,/href="\/blog\/assets\/reading\.css"/);
     if(path!=='/blog')assert.match(html,/aria-label="Article changelog"/);
-    assert.doesNotMatch(html,/blog-back|blog-hero-banner|href="\/#about"/);
+    assert.doesNotMatch(html,/<img\b|<canvas\b|blog-hero-banner/);
   }
-  const theme=await app.request('/blog/assets/theme.css',{anonymous:true});assert.equal(theme.status,200);assert.match(theme.headers.get('content-type'),/text\/css/);
+  for (const asset of ['reading.css','content.css','site.css','theme.css']) {
+    const stylesheet=await app.request('/blog/assets/'+asset,{anonymous:true});
+    assert.equal(stylesheet.status,200);assert.match(stylesheet.headers.get('content-type'),/text\/css/);
+  }
   assert.equal((await app.request('/blog/art/unknown.svg')).status,404);
 });
 
@@ -250,27 +254,58 @@ test('LinkedIn OAuth state is bound to its browser and session without weakening
 test('homepage serves current projects and articles in HTML and blog pagination works without JavaScript',async t=>{
   const app=await fixture(t);await app.login();
   const markup=html=>html.replace(/<script\b[^]*?<\/script>/g,'');
-  let html=await (await app.request('/',{anonymous:true})).text();assert.match(markup(html),/Visual Hardware IDE/);assert.equal((html.match(/<canvas\b/g)??[]).length,1);
+  let html=await (await app.request('/',{anonymous:true})).text();
+  assert.match(markup(html),/Visual Hardware IDE/);
+  assert.doesNotMatch(markup(html),/<canvas\b|<details\b|<img\b|Project 0[2-6]/);
+  assert.match(markup(html),/<h1 class="site-wordmark"><span class="site-logo" aria-hidden="true"><\/span><span>Pixelware<\/span><\/h1>/);
+  assert.doesNotMatch(markup(html),/↗/);
   const projects=(await (await app.request('/api/admin/projects')).json()).projects;
   let project=projects[0];
+  const teaser=projects[1];
+  assert.equal((await app.request('/api/admin/projects/'+teaser.id,{method:'PUT',body:{
+    version:teaser.version,project:{...teaser,title:'Custom project teaser'},
+  }})).status,200);
   const response=await app.request('/api/admin/projects/'+project.id,{method:'PUT',body:{version:project.version,project:{...project,title:'Server rendered project',url:'/blog/project-writeup'}}});assert.equal(response.status,200);project=(await response.json()).project;
   let article=await app.create('Server rendered article');article=await app.action(article,'publish');
   const draft=await app.create('PRIVATE DRAFT NOT FOR HOMEPAGE');
   html=await (await app.request('/',{anonymous:true})).text();
-  assert.match(markup(html),/Server rendered project/);assert.match(markup(html),/href="\/blog\/project-writeup"/);assert.match(markup(html),new RegExp(`<h3><a href="/blog/${article.slug}">Server rendered article</a></h3>`));assert.doesNotMatch(html,/PRIVATE DRAFT NOT FOR HOMEPAGE/);
+  assert.match(markup(html),/Server rendered project/);
+  assert.match(markup(html),/href="\/blog\/project-writeup"/);
+  assert.match(markup(html),/<li>Custom project teaser(?:<!-- -->)? <small class="home-teaser">Coming soon<\/small><\/li>/);
+  const articleListing = new RegExp(`<li><a href="/blog/${article.slug}">Server rendered article</a><p class="post-summary">Summary of Server rendered article</p><time date[Tt]ime="[^"]+">Oct 31, 2026</time></li>`);
+  assert.match(markup(html),articleListing);
+  assert.doesNotMatch(html,/PRIVATE DRAFT NOT FOR HOMEPAGE/);
   assert.match(html,/id="home-data"/);assert.match(html,/home-client\.js/);
+  const savedRepository=await app.request('/api/admin/projects/'+project.id,{method:'PUT',body:{
+    version:project.version,
+    project:{...project,url:'https://github.com/example/replay-engine',caption:'C++',description:'Replays historical market data.'},
+  }});
+  assert.equal(savedRepository.status,200);
+  project=(await savedRepository.json()).project;
+  html=markup(await (await app.request('/',{anonymous:true})).text());
+  const repositoryCard=html.match(/<a class="repository-link" href="https:\/\/github\.com\/example\/replay-engine"[^>]*>[^]*?<\/a>/)?.[0];
+  assert.ok(repositoryCard);
+  assert.match(repositoryCard,/>Server rendered project<\/span>/);
+  assert.match(repositoryCard,/>Replays historical market data\.<\/span>/);
+  assert.match(repositoryCard,/>C\+\+<\/span>/);
+  assert.match(repositoryCard,/aria-label="Server rendered project on GitHub"/);
+  assert.match(repositoryCard,/<span class="repository-destination" aria-hidden="true"><\/span>/);
   await app.request('/api/admin/projects/'+project.id,{method:'PUT',body:{version:project.version,project:{...project,state:'draft'}}});
   html=await (await app.request('/',{anonymous:true})).text();assert.doesNotMatch(html,/Server rendered project/);
   for(let i=0;i<6;i++){app.advance(1000);const post=await app.create('Pagination entry '+i);await app.action(post,'publish');}
   html=markup(await (await app.request('/',{anonymous:true})).text());
-  assert.match(html,/<div class="home-blog-more"><a href="\/blog">Read more<\/a><\/div>/);
-  assert.doesNotMatch(html,/Next page|Read more ↓|motion-control|Pause animations|ORDER IN THE NOISE|52\.3676|4\.9041/);
-  assert.match(html,/<a class="nav-projects" href="#projects">Projects<\/a>/);
-  assert.match(html,/<a class="nav-blog" href="\/blog">Blog<\/a>/);
-  assert.match(html,/<a class="nav-contact" href="mailto:[^"]+">Contact<\/a>/);
-  assert.match(html,/<section class="contact-strip"[^>]*>[^]*?<a href="mailto:[^"]+">Contact<\/a><\/section>/);
-  assert.match(html,/<a class="explore-link" href="#projects">Explore the projects<\/a>/);
+  assert.match(html,/<a class="home-blog-archive" href="\/blog">All posts<\/a>/);
+  assert.deepEqual([...html.matchAll(/>Pagination entry (\d)<\/a>/g)].map(match=>match[1]),['5','4','3']);
+  assert.match(html,/<h2 id="about-title">About<\/h2>[^]*<h2 id="projects-title">Projects<\/h2>[^]*<h2 id="home-blog-title">Blog<\/h2>/);
+  assert.match(html,/<a class="repository-link" href="https:\/\/github\.com\/okan-ozbek\/radish"/);
+  assert.match(html,/<a class="repository-link" href="https:\/\/github\.com\/okan-ozbek\/data-structures"/);
+  const homeContact=html.match(/id="about"[^>]*>[^]*?<\/section><nav class="site-contact" id="contact" aria-label="Contact links">([^]*?)<\/nav><section class="site-section" id="projects"/)?.[1];
+  assert.ok(homeContact);
+  assert.match(homeContact,/<a href="mailto:[^"]+">Email<\/a>$/);
+  assert.match(homeContact,/<a href="https:\/\/linkedin\.com\/in\/oo-dev"[^>]*>LinkedIn<\/a>/);
   const first=await (await app.request('/blog',{anonymous:true})).text(),second=await (await app.request('/blog?page=2',{anonymous:true})).text();
+  assert.match(first,/<p class="post-summary">Summary of Pagination entry 5<\/p>/);
+  assert.match(second,articleListing);
   for(const [page,path] of [[html,'/'],[first,'/blog'],[second,'/blog?page=2']]){
     assert.ok(page.includes(`<meta property="og:url" content="${origin}${path}">`));
     assert.ok(page.includes(`<meta property="og:image" content="${origin}/pixelware-share-icon.png">`));
@@ -279,8 +314,8 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   }
   assert.doesNotMatch(first+second,/blog-load-area|data-blog-more|Read more ↓/);
   assert.match(first,/<h1>All blog posts<\/h1>/);
-  const footer=page=>page.match(/<footer class="site-footer(?: site-frame)?">([^]*?)<\/footer>/)?.[1];
-  assert.ok(footer(html));assert.doesNotMatch(footer(html),/<svg/);assert.equal(footer(first),footer(html));assert.equal(footer(second),footer(html));
+  const footer=page=>page.match(/<footer class="site-footer" id="contact">([^]*?)<\/footer>/)?.[1];
+  assert.equal(footer(first),homeContact);assert.equal(footer(second),homeContact);assert.equal(footer(html),undefined);
   assert.doesNotMatch(first+second,/Back to the website|motion-control/);
   assert.match(first,/aria-label="Page 1" aria-current="page"/);
   assert.match(second,/href="\/blog\?page=2" aria-label="Page 2" aria-current="page"/);
@@ -288,7 +323,7 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   assert.match(first,/href="\/blog\?page=2">Last »/);assert.match(second,/aria-disabled="true">Last »/);
   assert.match(first,/aria-disabled="true">←︎ Previous/);assert.match(second,/aria-disabled="true">Next →︎/);
   assert.match(first,/rel="next"[^>]*href="\/blog\?page=2"/);assert.match(second,/rel="prev" href="\/blog"/);assert.match(second,/<link rel="canonical" href="https:\/\/pixelware.test\/blog\?page=2"/);
-  const links=page=>[...page.matchAll(/class="blog-feed-image" href="([^"]+)"/g)].map(match=>match[1]);
+  const links=page=>[...page.matchAll(/<li><a href="(\/blog\/[^"]+)">[^<]+<\/a>(?:<p class="post-summary">[^<]*<\/p>)?<time datetime=/g)].map(match=>match[1]);
   assert.match(await (await app.request('/sitemaps/pages.xml',{anonymous:true})).text(),/\/blog\?page=2/);
   assert.equal(links(first).length,5);assert.equal(links(second).length,2);assert.ok(links(first).every(link=>!links(second).includes(link)));assert.doesNotMatch(first,/<canvas/);
   assert.equal((await app.request('/blog?page=0',{anonymous:true})).status,400);assert.equal((await app.request('/blog?page=3',{anonymous:true})).status,404);assert.doesNotMatch(first+second,new RegExp(draft.slug));
@@ -313,11 +348,9 @@ test('reading lists show title, caption, then author and omit tags; empty recomm
   assert.ok(row.indexOf('A useful caption')<row.indexOf('A writer'));
   assert.doesNotMatch(row,/List-only tag|blog-feed-tags/);
   const html=articlePage(post,author,[],origin,{publishedAt:post.publishedAt,changelog:[{createdAt:post.publishedAt,note:'Clarified the example'}]});
-  assert.doesNotMatch(html,/<aside|KEEP EXPLORING|Suggested for you/);
-  assert.match(html,/without-suggestions/);
-  assert.match(html,/<footer class="blog-changelog"[^]*?Clarified the example/);
-  assert.doesNotMatch(html,/<h2>Changelog/);
-  assert.match(articlePage(post,author,[{...post,id:'other',slug:'other'}],origin),/<aside class="blog-suggestions"/);
+  assert.doesNotMatch(html,/<aside|Related posts/);
+  assert.match(html,/<footer class="site-section blog-changelog"[^]*?Clarified the example/);
+  assert.match(articlePage(post,author,[{...post,id:'other',slug:'other'}],origin),/<aside class="site-section blog-suggestions"[^]*?<li><a href="\/blog\/other">Readable title<\/a><time datetime=/);
 });
 
 test('BlogPosting metadata matches the live article, safely serializes text, and retains publication dates',async t=>{
