@@ -92,8 +92,6 @@ export function Showcase({ initialData }: { initialData?: HomeData } = {}) {
   const visibleProjects = projects
     .filter(project => project.href || placeholderProjectNames.get(project.id) !== project.name)
     .map(project => ({ project, repositoryKey: githubRepositoryKey(project.href) }));
-  const listedRepositories = new Set(visibleProjects.map(({ repositoryKey }) => repositoryKey));
-  // const remainingFeatured = featuredRepositories.filter(project => !listedRepositories.has(githubRepositoryKey(project.href)));
 
   return (
     <div className="site-shell">

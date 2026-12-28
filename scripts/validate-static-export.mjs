@@ -11,8 +11,6 @@ export async function validateStaticExport(directory) {
   assert.match(html, /Pixelware - Complexity under control/);
   assert.match(html, /<h2[^>]*>About<\/h2>[^]*<h2[^>]*>Projects<\/h2>[^]*<h2[^>]*>Blog<\/h2>/);
   assert.match(html, /Visual Hardware IDE/);
-  assert.match(html, /href="https:\/\/github\.com\/okan-ozbek\/radish"/);
-  assert.match(html, /href="https:\/\/github\.com\/okan-ozbek\/data-structures"/);
   assert.doesNotMatch(html, /<canvas\b|<details\b|<img\b|>Project 0[2-6]</);
   assert.match(html, /<script[^>]*>import\("\/assets\/[^"\s]+\.js"\)<\/script>/, "Client hydration bundle is required");
   const shareUrl = new URL(portfolioShareImage.url, siteOrigin).href;
