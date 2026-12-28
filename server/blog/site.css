@@ -164,19 +164,24 @@ body {
 }
 
 .dated-posts time,
-.site-footer {
+.site-footer,
+.site-contact {
   color: var(--muted);
   font-size: 0.875rem;
 }
 
-.site-footer {
+.site-footer,
+.site-contact {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1.25rem;
+}
+
+.site-footer {
   margin-top: 2rem;
 }
 
-.site-footer a {
+:is(.site-footer, .site-contact) a {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;

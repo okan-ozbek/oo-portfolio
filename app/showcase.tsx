@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SiteFooter, SiteHeader } from "../lib/site-chrome.mjs";
+import { ContactLinks, SiteHeader } from "../lib/site-chrome.mjs";
 import { BlogFeed, type BlogPage } from "./blog-feed";
 import { about, fallbackProjects, featuredRepositories, githubRepositoryKey, placeholderProjectNames, type HomeProject } from "./project-content";
 
@@ -105,6 +105,10 @@ export function Showcase({ initialData }: { initialData?: HomeData } = {}) {
           {about.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
         </section>
 
+        <nav className="site-contact" id="contact" aria-label="Contact links">
+          <ContactLinks resumeAvailable={resumeAvailable} />
+        </nav>
+
         <section className="site-section" id="projects" aria-labelledby="projects-title">
           <h2 id="projects-title">Projects</h2>
           <ul className="home-projects" role="list">
@@ -119,8 +123,6 @@ export function Showcase({ initialData }: { initialData?: HomeData } = {}) {
 
         <BlogFeed initialPage={initialData?.blogPage} />
       </main>
-
-      <SiteFooter resumeAvailable={resumeAvailable} />
     </div>
   );
 }

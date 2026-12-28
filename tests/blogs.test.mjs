@@ -299,8 +299,10 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   assert.match(html,/<h2 id="about-title">About<\/h2>[^]*<h2 id="projects-title">Projects<\/h2>[^]*<h2 id="home-blog-title">Blog<\/h2>/);
   assert.match(html,/<a class="repository-link" href="https:\/\/github\.com\/okan-ozbek\/radish"/);
   assert.match(html,/<a class="repository-link" href="https:\/\/github\.com\/okan-ozbek\/data-structures"/);
-  assert.match(html,/<footer class="site-footer" id="contact">[^]*?<a href="mailto:[^"]+">Email<\/a><\/footer>/);
-  assert.match(html,/<a href="https:\/\/linkedin\.com\/in\/oo-dev"[^>]*>LinkedIn<\/a>/);
+  const homeContact=html.match(/id="about"[^>]*>[^]*?<\/section><nav class="site-contact" id="contact" aria-label="Contact links">([^]*?)<\/nav><section class="site-section" id="projects"/)?.[1];
+  assert.ok(homeContact);
+  assert.match(homeContact,/<a href="mailto:[^"]+">Email<\/a>$/);
+  assert.match(homeContact,/<a href="https:\/\/linkedin\.com\/in\/oo-dev"[^>]*>LinkedIn<\/a>/);
   const first=await (await app.request('/blog',{anonymous:true})).text(),second=await (await app.request('/blog?page=2',{anonymous:true})).text();
   assert.match(first,/<p class="post-summary">Summary of Pagination entry 5<\/p>/);
   assert.match(second,articleListing);
@@ -313,7 +315,7 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   assert.doesNotMatch(first+second,/blog-load-area|data-blog-more|Read more ↓/);
   assert.match(first,/<h1>All blog posts<\/h1>/);
   const footer=page=>page.match(/<footer class="site-footer" id="contact">([^]*?)<\/footer>/)?.[1];
-  assert.ok(footer(first));assert.equal(footer(second),footer(first));assert.equal(footer(html),footer(first));
+  assert.equal(footer(first),homeContact);assert.equal(footer(second),homeContact);assert.equal(footer(html),undefined);
   assert.doesNotMatch(first+second,/Back to the website|motion-control/);
   assert.match(first,/aria-label="Page 1" aria-current="page"/);
   assert.match(second,/href="\/blog\?page=2" aria-label="Page 2" aria-current="page"/);
