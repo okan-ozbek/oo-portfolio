@@ -102,7 +102,7 @@ export function Showcase({ initialData }: { initialData?: HomeData } = {}) {
       <main>
         <section className="site-section home-about" id="about" aria-labelledby="about-title">
           <h2 id="about-title">About</h2>
-          <p>{about}</p>
+          {about.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
         </section>
 
         <section className="site-section" id="projects" aria-labelledby="projects-title">

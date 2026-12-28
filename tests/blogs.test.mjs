@@ -272,7 +272,8 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   assert.match(markup(html),/Server rendered project/);
   assert.match(markup(html),/href="\/blog\/project-writeup"/);
   assert.match(markup(html),/<li>Custom project teaser(?:<!-- -->)? <small class="home-teaser">Coming soon<\/small><\/li>/);
-  assert.match(markup(html),new RegExp(`<li><a href="/blog/${article.slug}">Server rendered article</a><time date[Tt]ime="[^"]+">Oct 31, 2026</time></li>`));
+  const articleListing = new RegExp(`<li><a href="/blog/${article.slug}">Server rendered article</a><p class="post-summary">Summary of Server rendered article</p><time date[Tt]ime="[^"]+">Oct 31, 2026</time></li>`);
+  assert.match(markup(html),articleListing);
   assert.doesNotMatch(html,/PRIVATE DRAFT NOT FOR HOMEPAGE/);
   assert.match(html,/id="home-data"/);assert.match(html,/home-client\.js/);
   const savedRepository=await app.request('/api/admin/projects/'+project.id,{method:'PUT',body:{
@@ -299,6 +300,8 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   assert.match(html,/<a class="repository-link" href="https:\/\/github\.com\/okan-ozbek\/data-structures"/);
   assert.match(html,/<footer class="site-footer" id="contact">[^]*?<a href="mailto:[^"]+">Email<\/a><\/footer>/);
   const first=await (await app.request('/blog',{anonymous:true})).text(),second=await (await app.request('/blog?page=2',{anonymous:true})).text();
+  assert.match(first,/<p class="post-summary">Summary of Pagination entry 5<\/p>/);
+  assert.match(second,articleListing);
   for(const [page,path] of [[html,'/'],[first,'/blog'],[second,'/blog?page=2']]){
     assert.ok(page.includes(`<meta property="og:url" content="${origin}${path}">`));
     assert.ok(page.includes(`<meta property="og:image" content="${origin}/pixelware-share-icon.png">`));
@@ -316,7 +319,7 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   assert.match(first,/href="\/blog\?page=2">Last »/);assert.match(second,/aria-disabled="true">Last »/);
   assert.match(first,/aria-disabled="true">←︎ Previous/);assert.match(second,/aria-disabled="true">Next →︎/);
   assert.match(first,/rel="next"[^>]*href="\/blog\?page=2"/);assert.match(second,/rel="prev" href="\/blog"/);assert.match(second,/<link rel="canonical" href="https:\/\/pixelware.test\/blog\?page=2"/);
-  const links=page=>[...page.matchAll(/<li><a href="(\/blog\/[^"]+)">[^<]+<\/a><time datetime=/g)].map(match=>match[1]);
+  const links=page=>[...page.matchAll(/<li><a href="(\/blog\/[^"]+)">[^<]+<\/a>(?:<p class="post-summary">[^<]*<\/p>)?<time datetime=/g)].map(match=>match[1]);
   assert.match(await (await app.request('/sitemaps/pages.xml',{anonymous:true})).text(),/\/blog\?page=2/);
   assert.equal(links(first).length,5);assert.equal(links(second).length,2);assert.ok(links(first).every(link=>!links(second).includes(link)));assert.doesNotMatch(first,/<canvas/);
   assert.equal((await app.request('/blog?page=0',{anonymous:true})).status,400);assert.equal((await app.request('/blog?page=3',{anonymous:true})).status,404);assert.doesNotMatch(first+second,new RegExp(draft.slug));

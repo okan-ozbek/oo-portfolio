@@ -25,7 +25,7 @@ export function createHome({origin,projects,blogs,resumes,development=false,serv
         caption,
       })),
       blogPage: {
-        posts: blogs.listPublic().posts.map(({ id, slug, title, publishedAt }) => ({ id, slug, title, publishedAt })),
+        posts: blogs.listPublic().posts.map(({ id, slug, title, publishedAt, summary }) => ({ id, slug, title, publishedAt, summary })),
       },
       resumeAvailable: resumes.websiteAvailable(),
     };

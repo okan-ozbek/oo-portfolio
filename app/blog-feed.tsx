@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { siteOrigin } from "../lib/site-metadata.mjs";
 
-type BlogPost = { id: string; slug: string; title: string; publishedAt: string };
+type BlogPost = { id: string; slug: string; title: string; publishedAt: string; summary?: string };
 export type BlogPage = { posts: BlogPost[] };
 
 const postDate = new Intl.DateTimeFormat("en-US", {
@@ -37,6 +37,7 @@ export function BlogFeed({ initialPage }: { initialPage?: BlogPage }) {
           {posts.map(post => (
             <li key={post.id}>
               <a href={`/blog/${post.slug}`}>{post.title}</a>
+              {post.summary && <p className="post-summary">{post.summary}</p>}
               <time dateTime={post.publishedAt}>{postDate.format(new Date(post.publishedAt))}</time>
             </li>
           ))}

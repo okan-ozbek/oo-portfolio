@@ -2,14 +2,16 @@
 
 .site-section.home-about {
   margin-top: 2.25rem;
-  padding-top: 0;
-  border: 0;
 }
 
 .home-about p {
-  max-width: 38ch;
+  max-width: 65ch;
   margin: 0;
   color: var(--muted);
+}
+
+.home-about p + p {
+  margin-top: 1rem;
 }
 
 .home-projects {
@@ -29,6 +31,13 @@
   border-radius: 0.25rem;
   background: var(--surface);
   text-decoration: none;
+}
+
+@media (hover: hover) {
+  .site-shell .repository-link:hover {
+    background: color-mix(in srgb, var(--surface), var(--foreground) 6%);
+    border-color: var(--muted);
+  }
 }
 
 .repository-name,

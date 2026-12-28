@@ -24,8 +24,11 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'sh
 const date = value => dateFormat.format(new Date(value));
 const publishedTime = value => `<time datetime="${e(value)}">${date(value)}</time>`;
 
-function postList(posts) {
-  const entries = posts.map(post => `<li><a href="/blog/${e(post.slug)}">${e(post.title)}</a>${publishedTime(post.publishedAt)}</li>`);
+function postList(posts, { includeSummary = false } = {}) {
+  const entries = posts.map(post => {
+    const summary = includeSummary && post.summary ? `<p class="post-summary">${e(post.summary)}</p>` : '';
+    return `<li><a href="/blog/${e(post.slug)}">${e(post.title)}</a>${summary}${publishedTime(post.publishedAt)}</li>`;
+  });
   return `<ul class="dated-posts" role="list">${entries.join('')}</ul>`;
 }
 
@@ -102,7 +105,7 @@ export function indexPage(posts, _nextCursor, origin, { page = 1, totalPages = 1
     canonical: `${origin}/blog${page > 1 ? '?page=' + page : ''}`,
     resumeAvailable,
     body: `<main class="blog-collection"><h1>All blog posts</h1>
-      ${posts.length ? postList(posts) : '<p class="blog-empty">No posts yet.</p>'}
+      ${posts.length ? postList(posts, { includeSummary: true }) : '<p class="blog-empty">No posts yet.</p>'}
       ${pagination(page,totalPages)}
     </main>`,
   });
