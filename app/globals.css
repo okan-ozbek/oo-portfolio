@@ -1,64 +1,9 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;750&display=swap");
+@import "../server/blog/site.css";
 
-:root {
-  color-scheme: dark;
-  --background: #000;
-  --foreground: #fff;
-  --muted: #b3b3b3;
-  --line: #373737;
-}
-
-body {
-  margin: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font: 400 1rem/1.6 Inter, Arial, sans-serif;
-}
-
-.home {
-  width: min(calc(100% - 3rem), max(22rem, 40%));
-  margin-inline: auto;
-  padding-block: clamp(3.5rem, 7vw, 5rem) 3rem;
-  overflow-wrap: anywhere;
-}
-
-.home-masthead {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-.home-logo {
-  flex: none;
-  width: clamp(2rem, 4vw, 2.5rem);
-  aspect-ratio: 66 / 62;
-  background: url("/pixelware-logo.svg") center / contain no-repeat;
-}
-
-.home h1 {
-  margin: 0;
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  font-weight: 750;
-  line-height: 1;
-  letter-spacing: -0.055em;
-}
-
-.home section {
-  margin-top: clamp(2.5rem, 5vw, 3.75rem);
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-}
-
-.home .home-about {
+.site-section.home-about {
   margin-top: 2.25rem;
   padding-top: 0;
   border: 0;
-}
-
-.home h2 {
-  margin: 0 0 1rem;
-  font-size: 1.05rem;
-  font-weight: 600;
 }
 
 .home-about p {
@@ -67,20 +12,7 @@ body {
   color: var(--muted);
 }
 
-.home a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.22em;
-}
-
-.home a:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 4px;
-}
-
-.home-projects,
-.home-posts {
+.home-projects {
   display: grid;
   gap: 1.125rem;
   margin: 0;
@@ -88,14 +20,14 @@ body {
   list-style: none;
 }
 
-.home .repository-link {
+.site-shell .repository-link {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.25rem 1rem;
   padding: 0.875rem 1rem;
   border: 1px solid var(--line);
   border-radius: 0.25rem;
-  background: #090909;
+  background: var(--surface);
   text-decoration: none;
 }
 
@@ -125,33 +57,13 @@ body {
   justify-self: end;
 }
 
-.home-posts {
-  margin-bottom: 1.25rem;
-}
-
-.home-posts li {
-  display: grid;
-  justify-items: start;
-  gap: 0.15rem;
-}
-
-.home-posts time,
-.home .home-blog-archive,
-.home-teaser,
-.home-footer {
+.site-shell .home-blog-archive,
+.home-teaser {
   color: var(--muted);
   font-size: 0.875rem;
 }
 
-.home-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.25rem;
-  margin-top: 2rem;
-}
-
-.home-footer a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
+.dated-posts + .home-blog-archive {
+  display: inline-block;
+  margin-top: 1.25rem;
 }

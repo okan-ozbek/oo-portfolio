@@ -30,10 +30,10 @@ export function BlogFeed({ initialPage }: { initialPage?: BlogPage }) {
 
   const posts = page?.posts.slice(0, 3) ?? [];
   return (
-    <section id="blog" aria-labelledby="home-blog-title">
+    <section className="site-section" id="blog" aria-labelledby="home-blog-title">
       <h2 id="home-blog-title">Blog</h2>
       {posts.length > 0 && (
-        <ul className="home-posts" role="list">
+        <ul className="dated-posts" role="list">
           {posts.map(post => (
             <li key={post.id}>
               <a href={`/blog/${post.slug}`}>{post.title}</a>

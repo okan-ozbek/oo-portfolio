@@ -1,6 +1,6 @@
 # Pixelware — Complexity under control
 
-A portfolio built with React, TypeScript, and Vite/Vinext. The homepage uses Inter, a black background, red accents, a dated blog list, and text previews of featured GitHub repositories. The Node service renders current content from SQLite, and Vite produces a static fallback. The same service powers the password-protected link studio at `/admin` and tracked redirects at `/r/<slug>`.
+A portfolio built with React, TypeScript, and Vite/Vinext. The homepage and blog share Inter, a narrow reading column, and a light/dark toggle that remembers your choice. The Node service renders current content from SQLite, and Vite produces a static fallback. The same service powers the password-protected link studio at `/admin` and tracked redirects at `/r/<slug>`.
 
 ## Local development
 
@@ -129,7 +129,8 @@ See [the deployment guide](deploy/README.md) for DNS, certificate storage, verif
 | `app/page.tsx` | Static page entry point |
 | `app/showcase.tsx` | Homepage masthead, About, projects, and contact links |
 | `app/blog-feed.tsx` | Dated homepage post list and archive link |
-| `app/globals.css` | Homepage palette, Inter typography, and responsive layout |
+| `app/globals.css` | Homepage project cards and section spacing |
+| `server/blog/site.css` | Shared public palette, Inter typography, and responsive layout |
 | `app/market-feed.ts` | Deterministic simulated trades, evolving OHLC candles, volume, and changing bullish/bearish phases |
 | `app/layout.tsx` | Metadata and favicon |
 | `components/ui/`, `public/icons/` | Retained primitives and licensed icons from the earlier portfolio |

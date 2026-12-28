@@ -1,0 +1,162 @@
+@import "./site.css";
+@import "./content.css";
+
+:root {
+  --content-surface: var(--surface);
+  --content-raised: var(--background);
+  --content-border: var(--line);
+  --content-text: var(--foreground);
+  --content-muted: var(--muted);
+  --content-accent: #ff8080;
+  --content-accent-soft: #ffb3b3;
+  --content-font-size: 13px;
+}
+
+:root[data-theme="light"] {
+  --content-accent: #a71a1a;
+  --content-accent-soft: #852727;
+}
+
+.blog-collection,
+.blog-article-layout {
+  margin-top: clamp(2.25rem, 5vw, 3.75rem);
+}
+
+.blog-collection > h1,
+.blog-article-heading h1 {
+  margin: 0;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+.blog-collection > h1 {
+  font-size: 1.625rem;
+  margin-bottom: 1.5rem;
+}
+
+.blog-article-heading h1 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+.blog-empty,
+.blog-byline,
+.blog-changelog,
+.blog-preview-notice,
+.blog-back {
+  color: var(--muted);
+}
+
+.site-shell .blog-back {
+  display: inline-block;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.blog-standfirst {
+  margin: 0.875rem 0 0;
+  color: var(--muted);
+}
+
+.blog-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+}
+
+.blog-tags {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.blog-preview-notice {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.blog-article .blog-content {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--foreground);
+  font: 1rem/1.75 var(--site-sans);
+}
+
+.site-shell .blog-content :is(h1, h2, h3, h4, h5, h6, strong) {
+  color: var(--foreground);
+}
+
+.site-shell .blog-content a {
+  color: var(--foreground) !important;
+}
+
+.site-shell .blog-content blockquote {
+  border-color: var(--line);
+}
+
+.site-shell .blog-content :is(blockquote, .blog-subtext, .blog-image-caption, figcaption) {
+  color: var(--muted);
+}
+
+.site-shell .blog-content :is(hr, th, td, details, iframe) {
+  border-color: var(--line);
+}
+
+.site-shell .blog-content :is(th, iframe) {
+  background: var(--surface);
+}
+
+.site-shell :is(.blog-diagram-error, .blog-image-unavailable, .blog-embed-unavailable) {
+  color: var(--content-accent);
+}
+
+.blog-changelog {
+  font-size: 0.875rem;
+}
+
+.blog-changelog ol {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.blog-changelog li + li {
+  margin-top: 0.625rem;
+}
+
+.blog-changelog p {
+  margin: 0;
+}
+
+.blog-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 1.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+
+.blog-pagination a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.blog-pagination a[aria-current="page"] {
+  font-weight: 750;
+}
+
+.blog-pagination-disabled,
+.blog-pagination-gap {
+  color: var(--muted);
+}
+
+@media (max-width: 800px) {
+  :root { --content-font-size: 12px; }
+}

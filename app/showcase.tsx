@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { siteContact } from "../lib/site-footer.mjs";
+import { SiteFooter, SiteHeader } from "../lib/site-chrome.mjs";
 import { BlogFeed, type BlogPage } from "./blog-feed";
 import { about, fallbackProjects, featuredRepositories, githubRepositoryKey, placeholderProjectNames, type HomeProject } from "./project-content";
 
@@ -96,19 +96,16 @@ export function Showcase({ initialData }: { initialData?: HomeData } = {}) {
   const remainingFeatured = featuredRepositories.filter(project => !listedRepositories.has(githubRepositoryKey(project.href)));
 
   return (
-    <div className="home">
-      <header className="home-masthead">
-        <span className="home-logo" aria-hidden="true" />
-        <h1>Pixelware</h1>
-      </header>
+    <div className="site-shell">
+      <SiteHeader home />
 
       <main>
-        <section className="home-about" id="about" aria-labelledby="about-title">
+        <section className="site-section home-about" id="about" aria-labelledby="about-title">
           <h2 id="about-title">About</h2>
           <p>{about}</p>
         </section>
 
-        <section id="projects" aria-labelledby="projects-title">
+        <section className="site-section" id="projects" aria-labelledby="projects-title">
           <h2 id="projects-title">Projects</h2>
           <ul className="home-projects" role="list">
             {visibleProjects.map(({ project, repositoryKey }) => (
@@ -123,11 +120,7 @@ export function Showcase({ initialData }: { initialData?: HomeData } = {}) {
         <BlogFeed initialPage={initialData?.blogPage} />
       </main>
 
-      <footer className="home-footer" id="contact">
-        {resumeAvailable && <a href="/resume.pdf" download>Resume PDF</a>}
-        <a href={siteContact.github} target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href={`mailto:${siteContact.email}`}>Email</a>
-      </footer>
+      <SiteFooter resumeAvailable={resumeAvailable} />
     </div>
   );
 }
