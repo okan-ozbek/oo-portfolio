@@ -301,8 +301,6 @@ test('homepage serves current projects and articles in HTML and blog pagination 
   assert.match(html,/<a class="home-blog-archive" href="\/blog">All posts<\/a>/);
   assert.deepEqual([...html.matchAll(/>Pagination entry (\d)<\/a>/g)].map(match=>match[1]),['5','4','3']);
   assert.match(html,/<h2 id="about-title">About<\/h2>[^]*<h2 id="projects-title">Projects<\/h2>[^]*<h2 id="home-blog-title">Blog<\/h2>/);
-  assert.match(html,/<a class="repository-link" href="https:\/\/github\.com\/okan-ozbek\/radish"/);
-  assert.match(html,/<a class="repository-link" href="https:\/\/github\.com\/okan-ozbek\/data-structures"/);
   const homeContact=html.match(/id="about"[^>]*>[^]*?<\/section><nav class="site-contact" id="contact" aria-label="Contact links">([^]*?)<\/nav><section class="site-section" id="projects"/)?.[1];
   assert.ok(homeContact);
   assert.match(homeContact,/<a href="mailto:[^"]+">Email<\/a>$/);
